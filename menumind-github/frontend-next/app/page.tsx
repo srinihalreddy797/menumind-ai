@@ -1,4 +1,3 @@
-import { AssistantPreview } from "@/components/landing/AssistantPreview";
 import { Hero } from "@/components/landing/Hero";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { RestaurantDiscovery } from "@/components/landing/RestaurantDiscovery";
@@ -12,7 +11,6 @@ export default function HomePage() {
       <main id="main">
         <Hero />
         <HowItWorks />
-        <AssistantPreview />
         <RestaurantDiscovery />
       </main>
       <SiteFooter />

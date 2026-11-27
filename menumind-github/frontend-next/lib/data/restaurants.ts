@@ -2,6 +2,7 @@
 import { cache } from "react";
 
 import { fetchRestaurantMenu, listRestaurants } from "@/lib/api/restaurants";
+import { buildSuggestions } from "@/lib/chat/suggestions";
 import { summarizeMenu, type MenuSummary } from "@/lib/menu";
 import type { Restaurant } from "@/lib/types";
 
@@ -12,6 +13,18 @@ import type { Restaurant } from "@/lib/types";
 export const getRestaurantMenu = cache((restaurantId: string) => fetchRestaurantMenu(restaurantId));
 
 export type RestaurantSummary = Restaurant & { summary: MenuSummary };
+
+export type AssistantRestaurant = Restaurant & { suggestions: string[] };
+
+/** Restaurants plus menu-derived starter questions, for the landing page's live assistant. */
+export const getAssistantRestaurants = cache(async (): Promise<AssistantRestaurant[]> => {
+  const restaurants = await listRestaurants();
+  const menus = await Promise.all(restaurants.map((r) => getRestaurantMenu(r.restaurant_id)));
+  return restaurants.map((restaurant, index) => ({
+    ...restaurant,
+    suggestions: buildSuggestions(menus[index].items, 5),
+  }));
+});
 
 export const getRestaurantSummaries = cache(async (): Promise<RestaurantSummary[]> => {
   const restaurants = await listRestaurants();
