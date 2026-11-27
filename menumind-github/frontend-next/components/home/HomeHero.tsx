@@ -30,9 +30,13 @@ export function HomeHero() {
               delay={0.05}
               lines={[
                 <>A little more</>,
-                <em key="u" className="font-normal italic text-gold">understanding.</em>,
+                <em key="u" className="text-shine font-normal italic text-gold" style={{ ["--shine-delay" as string]: "0.9s" }}>
+                  understanding.
+                </em>,
                 <>A lot more</>,
-                <em key="f" className="font-normal italic text-gold">flavour.</em>,
+                <em key="f" className="text-shine font-normal italic text-gold" style={{ ["--shine-delay" as string]: "1.5s" }}>
+                  flavour.
+                </em>,
               ]}
             />
           </h1>

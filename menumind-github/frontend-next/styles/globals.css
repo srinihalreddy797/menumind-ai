@@ -245,8 +245,36 @@
   }
 }
 
+/* Same sweep for terracotta headline words (resting colour = --color-gold, 4.8:1).
+   --shine-delay staggers words so the light flows from one to the next. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .text-shine {
+    background-image: linear-gradient(
+      100deg,
+      #a8573a 0%,
+      #a8573a 38%,
+      #c4704f 45%,
+      #e3a283 50%,
+      #c4704f 55%,
+      #a8573a 62%,
+      #a8573a 100%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    /* Italic glyphs overhang their box; pad so background-clip doesn't crop them. */
+    padding: 0 0.14em 0.08em 0.04em;
+    margin: 0 -0.14em -0.08em -0.04em;
+    animation: signature-sweep 5s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+    animation-delay: var(--shine-delay, 0s);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .brand-signature {
+  .brand-signature,
+  .text-shine {
     animation: none;
   }
 }
