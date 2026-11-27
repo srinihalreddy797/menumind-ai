@@ -66,7 +66,7 @@ export function VoiceOrb({
       {/* Ambient glow */}
       <motion.div
         aria-hidden
-        className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(176,58,82,0.35),transparent_62%)] blur-2xl"
+        className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(217,135,107,0.28),transparent_62%)] blur-2xl"
         animate={{ opacity: state === "idle" ? 0.55 : 1 }}
         transition={{ duration: 0.8 }}
       />
@@ -115,9 +115,9 @@ export function VoiceOrb({
         className="relative size-[62%] overflow-hidden rounded-full"
         style={{
           background:
-            "radial-gradient(circle at 34% 28%, #fbe7c0 0%, #e9b36a 22%, #b5523d 55%, #5a1424 82%, #2a0a12 100%)",
+            "radial-gradient(circle at 34% 28%, #fff6ea 0%, #f6d3ae 20%, #e39a78 48%, #c46f50 74%, #8e4429 100%)",
           boxShadow:
-            "inset 0 -18px 40px rgba(20,4,8,0.65), inset 0 10px 24px rgba(255,240,210,0.25), 0 30px 80px -20px rgba(176,58,82,0.65)",
+            "inset 0 -18px 40px rgba(110,50,30,0.35), inset 0 10px 24px rgba(255,248,236,0.5), 0 30px 70px -24px rgba(196,111,80,0.55)",
         }}
         animate={coreAnimation}
         transition={coreTransition}

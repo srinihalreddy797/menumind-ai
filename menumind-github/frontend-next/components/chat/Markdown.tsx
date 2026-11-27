@@ -69,7 +69,7 @@ function renderInline(text: string): ReactNode[] {
     }
     if (part.startsWith("`") && part.endsWith("`")) {
       return (
-        <code key={i} className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[0.9em] text-gold">
+        <code key={i} className="rounded bg-ink/[0.06] px-1.5 py-0.5 text-[0.9em] text-gold">
           {part.slice(1, -1)}
         </code>
       );

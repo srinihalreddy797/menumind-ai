@@ -20,7 +20,7 @@ export function QuantityStepper({
   className?: string;
 }) {
   const button = cn(
-    "grid place-items-center rounded-full text-ink transition-colors hover:bg-white/10 disabled:opacity-30",
+    "grid place-items-center rounded-full text-ink transition-colors hover:bg-ink/10 disabled:opacity-30",
     size === "sm" ? "size-8" : "size-10",
   );
 
@@ -28,7 +28,7 @@ export function QuantityStepper({
     <div
       role="group"
       aria-label={`Quantity of ${label}`}
-      className={cn("inline-flex items-center rounded-full bg-white/[0.06] p-1", className)}
+      className={cn("inline-flex items-center rounded-full bg-ink/[0.06] p-1", className)}
     >
       <button
         type="button"

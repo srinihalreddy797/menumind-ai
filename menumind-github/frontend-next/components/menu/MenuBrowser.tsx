@@ -72,7 +72,7 @@ export function MenuBrowser({
               type="button"
               onClick={() => update({ query: "" })}
               aria-label="Clear search"
-              className="grid size-7 place-items-center rounded-full text-ink-faint hover:bg-white/5 hover:text-ink"
+              className="grid size-7 place-items-center rounded-full text-ink-faint hover:bg-ink/5 hover:text-ink"
             >
               <X className="size-4" />
             </button>
@@ -196,7 +196,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       aria-pressed={active}
       className={cn(
         "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[13px] transition-colors duration-200",
-        active ? "bg-gold text-bg" : "bg-white/[0.05] text-ink-muted hover:bg-white/[0.09] hover:text-ink",
+        active ? "bg-gold text-bg" : "bg-ink/[0.05] text-ink-muted hover:bg-ink/[0.09] hover:text-ink",
       )}
     >
       {children}

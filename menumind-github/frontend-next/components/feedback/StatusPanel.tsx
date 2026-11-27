@@ -50,8 +50,8 @@ export function StatusPanel({
 export function BackendOfflineHint() {
   return (
     <>
-      Start the API with <code className="rounded bg-white/5 px-1.5 py-0.5 text-gold">uvicorn main:app</code>{" "}
-      in the <code className="rounded bg-white/5 px-1.5 py-0.5 text-gold">backend</code> folder, then refresh.
+      Start the API with <code className="rounded bg-ink/5 px-1.5 py-0.5 text-gold">uvicorn main:app</code>{" "}
+      in the <code className="rounded bg-ink/5 px-1.5 py-0.5 text-gold">backend</code> folder, then refresh.
     </>
   );
 }

@@ -131,7 +131,7 @@ export default async function RestaurantOverviewPage({
                         >
                           <Link
                             href={restaurantHref(menu.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
-                            className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-white/[0.03]"
+                            className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-ink/[0.03]"
                           >
                           <DietMarker kind={dietKind(dish)} />
                           <div className="min-w-0 flex-1">

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 type Tone = "neutral" | "gold" | "wine";
 
 const TONES: Record<Tone, string> = {
-  neutral: "bg-white/[0.06] text-ink-muted",
+  neutral: "bg-ink/[0.06] text-ink-muted",
   gold: "bg-gold/10 text-gold",
   wine: "bg-wine/40 text-gold-soft",
 };

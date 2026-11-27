@@ -71,7 +71,7 @@ export function ChatView({
               <button
                 type="button"
                 onClick={chat.reset}
-                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink"
               >
                 <RotateCcw className="size-3.5" aria-hidden />
                 New conversation

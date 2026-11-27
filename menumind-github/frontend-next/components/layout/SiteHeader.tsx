@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/#assistant", label: "Assistant" },
   { href: "/#restaurants", label: "Restaurants" },
 ];
 
@@ -65,7 +66,7 @@ export function SiteHeader() {
             </ButtonLink>
             <button
               type="button"
-              className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-white/5 md:hidden"
+              className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 md:hidden"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
               aria-controls="mobile-nav"
@@ -93,7 +94,7 @@ export function SiteHeader() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-xl px-3 py-3 font-display text-2xl text-ink transition-colors hover:bg-white/5"
+                    className="rounded-xl px-3 py-3 font-display text-2xl text-ink transition-colors hover:bg-ink/5"
                   >
                     {link.label}
                   </Link>

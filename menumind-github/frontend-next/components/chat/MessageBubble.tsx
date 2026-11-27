@@ -35,7 +35,7 @@ export function MessageBubble({
           <div
             className={cn(
               "max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-lg px-5 py-3 text-[15px] leading-relaxed sm:max-w-[75%]",
-              failed ? "bg-white/[0.04] text-ink-muted" : "bg-gold/[0.12] text-ink",
+              failed ? "bg-ink/[0.04] text-ink-muted" : "bg-gold/[0.12] text-ink",
             )}
           >
             <span className="sr-only">You said: </span>

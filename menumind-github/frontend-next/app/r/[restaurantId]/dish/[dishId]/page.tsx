@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { DietMarker } from "@/components/menu/DietMarker";
-import { DishArt } from "@/components/menu/DishArt";
+import { DishVisual } from "@/components/menu/DishVisual";
 import { DishCard } from "@/components/menu/DishCard";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { AddToOrderButton } from "@/components/order/AddToOrderButton";
@@ -77,11 +77,12 @@ export default async function DishPage({ params }: { params: Params }) {
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <Reveal trigger="load">
-            <DishArt
-              name={dish.name}
-              category={dish.category}
-              size="lg"
-              className="aspect-[16/9] rounded-[2rem] lg:sticky lg:top-24 lg:aspect-square"
+            <DishVisual
+              dish={dish}
+              priority
+              artSize="lg"
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className="aspect-[4/3] rounded-[2rem] lg:sticky lg:top-24 lg:aspect-[4/5]"
             />
           </Reveal>
 
@@ -117,7 +118,7 @@ export default async function DishPage({ params }: { params: Params }) {
               {dish.ingredients.length ? (
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {dish.ingredients.map((ingredient) => (
-                    <li key={ingredient} className="rounded-full bg-white/[0.05] px-4 py-2 text-sm capitalize text-ink">
+                    <li key={ingredient} className="rounded-full bg-ink/[0.05] px-4 py-2 text-sm capitalize text-ink">
                       {ingredient}
                     </li>
                   ))}
@@ -181,7 +182,7 @@ function AllergenSection({ dish }: { dish: Dish }) {
           </p>
         </div>
       ) : (
-        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-white/[0.04] p-4">
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-ink/[0.04] p-4">
           <Info className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden />
           <p className="text-sm text-ink-muted">
             No allergens are listed in the menu data for this dish. That doesn&apos;t guarantee it&apos;s

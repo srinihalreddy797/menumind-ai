@@ -11,11 +11,11 @@ import { cn } from "@/lib/utils";
  */
 
 const PALETTES = [
-  "from-[#5a1424] via-[#3a0f19] to-[#1a0c0b]",
-  "from-[#7a4a1c] via-[#3d2410] to-[#160e09]",
-  "from-[#4a2030] via-[#2a1420] to-[#120b0d]",
-  "from-[#6b3b1f] via-[#3b1d14] to-[#140c0a]",
-  "from-[#3d2a1c] via-[#24170f] to-[#100b08]",
+  "from-[#f3e3d6] via-[#efe6d8] to-[#f8f7f3]",
+  "from-[#ecdfc6] via-[#f1e9da] to-[#f8f7f3]",
+  "from-[#f0d9cd] via-[#f4ebe2] to-[#f8f7f3]",
+  "from-[#e6dccb] via-[#efe9de] to-[#f8f7f3]",
+  "from-[#f2e1cf] via-[#f6eee4] to-[#f8f7f3]",
 ];
 
 function paletteFor(key: string) {
@@ -56,13 +56,13 @@ export function DishArt({
       )}
     >
       {/* Soft candle-light glow */}
-      <div className="absolute -right-1/4 -top-1/3 size-[90%] rounded-full bg-amber/25 blur-3xl" />
-      <div className="absolute -bottom-1/3 -left-1/4 size-[70%] rounded-full bg-wine-bright/20 blur-3xl" />
+      <div className="absolute -right-1/4 -top-1/3 size-[90%] rounded-full bg-accent/20 blur-3xl" />
+      <div className="absolute -bottom-1/3 -left-1/4 size-[70%] rounded-full bg-champagne/40 blur-3xl" />
       {/* Fine diagonal texture, like linen */}
-      <div className="absolute inset-0 opacity-[0.05] [background-image:repeating-linear-gradient(135deg,#fff_0_1px,transparent_1px_9px)]" />
+      <div className="absolute inset-0 opacity-[0.05] [background-image:repeating-linear-gradient(135deg,#171717_0_1px,transparent_1px_9px)]" />
       <span
         className={cn(
-          "absolute font-display font-medium italic leading-none text-gold/30",
+          "absolute font-display font-medium italic leading-none text-gold/25",
           size === "lg" ? "-bottom-14 right-4 text-[20rem]" : "-bottom-9 right-3 text-[10rem]",
         )}
       >
@@ -70,7 +70,7 @@ export function DishArt({
       </span>
       <Icon
         className={cn(
-          "absolute text-gold/50",
+          "absolute text-gold/60",
           size === "lg" ? "left-8 top-8 size-7" : "left-5 top-5 size-5",
         )}
         strokeWidth={1.4}

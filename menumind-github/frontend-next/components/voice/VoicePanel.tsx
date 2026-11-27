@@ -62,7 +62,7 @@ export function VoicePanel({
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
+          className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink"
         >
           <Keyboard className="size-3.5" aria-hidden />
           Type instead
@@ -118,7 +118,7 @@ export function VoicePanel({
           onClick={voice.toggleMute}
           aria-pressed={voice.muted}
           aria-label={voice.muted ? "Turn spoken answers on" : "Mute spoken answers"}
-          className="flex items-center gap-2 rounded-full px-3 py-2 text-xs text-ink-muted transition-colors hover:bg-white/5 hover:text-ink"
+          className="flex items-center gap-2 rounded-full px-3 py-2 text-xs text-ink-muted transition-colors hover:bg-ink/5 hover:text-ink"
         >
           {voice.muted ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />}
           {voice.muted ? "Muted" : "Sound on"}
@@ -127,7 +127,7 @@ export function VoicePanel({
           type="button"
           onClick={voice.cancel}
           disabled={phase === "idle"}
-          className="flex items-center gap-2 rounded-full bg-white/[0.06] px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-white/10 disabled:opacity-30"
+          className="flex items-center gap-2 rounded-full bg-ink/[0.06] px-4 py-2 text-xs font-medium text-ink transition-colors hover:bg-ink/10 disabled:opacity-30"
         >
           <Square className="size-3 fill-current" aria-hidden />
           Stop

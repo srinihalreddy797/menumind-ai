@@ -28,7 +28,7 @@ export function SpiceMeter({
             key={i}
             className={cn(
               "w-[3px] rounded-full transition-colors",
-              i < filled ? "bg-gradient-to-t from-wine-bright to-amber" : "bg-white/10",
+              i < filled ? "bg-gradient-to-t from-wine-bright to-amber" : "bg-ink/10",
             )}
             style={{ height: 6 + i * 2.5 }}
           />

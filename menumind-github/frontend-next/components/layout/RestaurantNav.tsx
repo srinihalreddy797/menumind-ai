@@ -40,7 +40,7 @@ export function RestaurantNav({
             <Link
               href="/#restaurants"
               aria-label="Back to all restaurants"
-              className="group relative grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-white/5"
+              className="group relative grid size-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-ink/5"
             >
               <LogoMark className="transition-opacity group-hover:opacity-0" />
               <ArrowLeft className="absolute size-4 text-gold opacity-0 transition-opacity group-hover:opacity-100" />
@@ -107,7 +107,7 @@ function NavItem({
       {active && (
         <motion.span
           layoutId={`restaurant-nav-pill-${layout}`}
-          className="absolute inset-0 rounded-full bg-white/[0.07]"
+          className="absolute inset-0 rounded-full bg-ink/[0.07]"
           style={{ borderRadius: isMobile ? 12 : 999 }}
           transition={{ type: "spring", stiffness: 380, damping: 32 }}
         />
@@ -130,7 +130,7 @@ function NavItem({
       {!section.available && (
         <span
           className={cn(
-            "relative rounded-full bg-white/[0.06] font-semibold uppercase tracking-wider text-ink-faint",
+            "relative rounded-full bg-ink/[0.06] font-semibold uppercase tracking-wider text-ink-faint",
             isMobile ? "absolute -top-0.5 right-1 px-1 text-[8px]" : "px-1.5 py-0.5 text-[9px]",
           )}
         >

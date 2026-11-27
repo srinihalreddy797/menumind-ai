@@ -65,7 +65,16 @@ function useTypewriter(phrases: string[], enabled: boolean) {
  * The landing page's hero: a real, working MenuMind assistant for a featured
  * restaurant. Same hooks as the Ask tab, so the conversation continues there.
  */
-export function LiveAsk({ restaurants }: { restaurants: AssistantRestaurant[] }) {
+export function LiveAsk({
+  restaurants,
+  examples,
+  orbSize = 176,
+}: {
+  restaurants: AssistantRestaurant[];
+  /** Questions for the chips and typewriter; defaults to the restaurant's menu-derived suggestions. */
+  examples?: string[];
+  orbSize?: number;
+}) {
   const [restaurantId, setRestaurantId] = useState(restaurants[0]?.restaurant_id ?? "");
   const restaurant = restaurants.find((r) => r.restaurant_id === restaurantId);
   const chat = useChat(restaurantId);
@@ -86,7 +95,7 @@ export function LiveAsk({ restaurants }: { restaurants: AssistantRestaurant[] })
     return () => query.removeEventListener("change", update);
   }, []);
 
-  const suggestions = useMemo(() => restaurant?.suggestions ?? [], [restaurant]);
+  const suggestions = useMemo(() => examples ?? restaurant?.suggestions ?? [], [examples, restaurant]);
   const placeholderText = useTypewriter(suggestions, !focused && !value);
   const mic = useMicLevel(voice.phase === "listening");
 
@@ -133,7 +142,7 @@ export function LiveAsk({ restaurants }: { restaurants: AssistantRestaurant[] })
         aria-label={voiceBusy ? "Stop the voice assistant" : "Ask by voice"}
         className="rounded-full transition-transform active:scale-95 disabled:cursor-default"
       >
-        <VoiceOrb state={orbState} level={orbLevel} size={compact ? 120 : 176} />
+        <VoiceOrb state={orbState} level={orbLevel} size={compact ? Math.min(120, orbSize) : orbSize} />
       </button>
       <Waveform
         active={voice.phase === "speaking" || (voice.phase === "listening" && !mic)}
@@ -209,7 +218,7 @@ export function LiveAsk({ restaurants }: { restaurants: AssistantRestaurant[] })
                 voice.cancel();
                 setRestaurantId(e.target.value);
               }}
-              className="cursor-pointer appearance-none rounded-full bg-transparent py-2 pl-4 pr-8 focus:outline-none [&>option]:bg-surface-2"
+              className="cursor-pointer appearance-none rounded-full bg-transparent py-2 pl-4 pr-8 focus:outline-none [&>option]:bg-white"
             >
               {restaurants.map((r) => (
                 <option key={r.restaurant_id} value={r.restaurant_id}>

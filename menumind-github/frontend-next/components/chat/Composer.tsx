@@ -61,7 +61,7 @@ export function Composer({
   return (
     <form
       onSubmit={submit}
-      className="glass flex items-end gap-2 rounded-[1.75rem] !bg-surface-2/90 p-2 pl-5 transition-shadow focus-within:shadow-[0_0_0_1.5px_rgba(233,204,149,0.5),0_24px_64px_-32px_rgba(0,0,0,0.85)]"
+      className="glass flex items-end gap-2 rounded-[1.75rem] !bg-surface-2/90 p-2 pl-5 transition-shadow focus-within:shadow-[0_0_0_1.5px_rgba(233,204,149,0.5),0_24px_64px_-32px_rgba(60,40,25,0.22)]"
     >
       <label htmlFor="chat-input" className="sr-only">
         Ask MenuMind about {restaurantName}&apos;s menu
@@ -90,7 +90,7 @@ export function Composer({
           disabled={!voiceAvailable}
           aria-label={voiceAvailable ? "Ask by voice" : "Voice input isn't supported in this browser"}
           title={voiceAvailable ? "Ask by voice" : "Voice input needs Chrome, Edge or Safari"}
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-bg transition-colors hover:bg-gold-soft disabled:bg-white/[0.06] disabled:text-ink-faint"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-gold text-bg transition-colors hover:bg-gold-soft disabled:bg-ink/[0.06] disabled:text-ink-faint"
         >
           <Mic className="size-5" aria-hidden />
         </button>
@@ -100,7 +100,7 @@ export function Composer({
           type="button"
           onClick={onStop}
           aria-label="Stop waiting for the answer"
-          className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-ink transition-colors hover:bg-white/15"
+          className="grid size-11 shrink-0 place-items-center rounded-full bg-ink/10 text-ink transition-colors hover:bg-ink/15"
         >
           <Square className="size-3.5 fill-current" aria-hidden />
         </button>
@@ -111,7 +111,7 @@ export function Composer({
           aria-label="Send message"
           className={cn(
             "grid size-11 shrink-0 place-items-center rounded-full transition-all duration-300",
-            trimmed ? "bg-gold text-bg hover:bg-gold-soft" : "bg-white/[0.06] text-ink-faint",
+            trimmed ? "bg-gold text-bg hover:bg-gold-soft" : "bg-ink/[0.06] text-ink-faint",
           )}
         >
           <ArrowUp className="size-5" aria-hidden />

@@ -8,8 +8,8 @@ export function AssistantAvatar({ className }: { className?: string }) {
       className={cn("block size-8 shrink-0 rounded-full", className)}
       style={{
         background:
-          "radial-gradient(circle at 34% 28%, #fbe7c0 0%, #e9b36a 22%, #b5523d 55%, #5a1424 82%, #2a0a12 100%)",
-        boxShadow: "0 6px 20px -6px rgba(176,58,82,0.7)",
+          "radial-gradient(circle at 34% 28%, #fff6ea 0%, #f6d3ae 20%, #e39a78 48%, #c46f50 74%, #8e4429 100%)",
+        boxShadow: "0 6px 18px -6px rgba(196,111,80,0.55)",
       }}
     />
   );

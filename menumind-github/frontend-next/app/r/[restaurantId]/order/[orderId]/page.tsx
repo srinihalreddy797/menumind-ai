@@ -82,7 +82,7 @@ export default async function OrderConfirmationPage({
             </div>
             <p className="mt-1 text-right text-xs text-ink-faint">Taxes and service charges, if any, are added by the restaurant.</p>
             {order.note && (
-              <p className="mt-6 rounded-2xl bg-white/[0.04] p-4 text-sm text-ink-muted">
+              <p className="mt-6 rounded-2xl bg-ink/[0.04] p-4 text-sm text-ink-muted">
                 <span className="text-ink-faint">Your note: </span>
                 {order.note}
               </p>

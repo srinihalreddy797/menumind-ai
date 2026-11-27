@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { DietMarker } from "@/components/menu/DietMarker";
-import { DishArt } from "@/components/menu/DishArt";
+import { DishVisual } from "@/components/menu/DishVisual";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { AddToOrderButton } from "@/components/order/AddToOrderButton";
 import { dietKind } from "@/lib/menu";
@@ -17,13 +17,13 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
   return (
     <article className="surface group relative flex h-full flex-col overflow-hidden rounded-card transition-transform duration-500 ease-out focus-within:-translate-y-1 hover:-translate-y-1">
       <div className="relative">
-        <DishArt
-          name={dish.name}
-          category={dish.category}
-          className="aspect-[2/1] transition-transform duration-700 group-hover:scale-[1.03]"
+        <DishVisual
+          dish={dish}
+          className="aspect-[3/2]"
+          imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
         {dish.category && (
-          <span className="absolute bottom-3 left-4 rounded-full bg-black/40 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
+          <span className="absolute bottom-3 left-4 rounded-full bg-white/80 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
             {dish.category}
           </span>
         )}

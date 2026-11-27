@@ -1,0 +1,50 @@
+import { ArrowDown } from "lucide-react";
+import Link from "next/link";
+
+import { ContourLines } from "@/components/art/ContourLines";
+import { Cardamom, Chili, Garlic, LeafSprig, LemonSlice, StarAnise } from "@/components/art/Sketches";
+import { Magnetic } from "@/components/motion/Magnetic";
+import { LineReveal } from "@/components/motion/LineReveal";
+import { Reveal } from "@/components/motion/Reveal";
+import { buttonStyles } from "@/components/ui/Button";
+import { Container } from "@/components/ui/Container";
+
+/** Ingredients arranged in a loose wreath around generative contours. */
+const WREATH = [
+  { Icon: LeafSprig, className: "left-[6%] top-[14%] size-28 -rotate-12 text-[#5e8a4e]/75" },
+  { Icon: Chili, className: "right-[8%] top-[8%] size-24 rotate-6 text-accent" },
+  { Icon: StarAnise, className: "left-[12%] bottom-[12%] size-20 text-amber/70" },
+  { Icon: LemonSlice, className: "right-[14%] bottom-[10%] size-24 text-[#c9a33a]/75" },
+  { Icon: Garlic, className: "left-[44%] -top-2 size-16 text-ink/30" },
+  { Icon: Cardamom, className: "right-[40%] -bottom-4 size-16 text-[#6f8f4f]/70" },
+];
+
+export function FinalCta() {
+  return (
+    <section className="relative overflow-hidden py-32 sm:py-44">
+      <ContourLines className="absolute left-1/2 top-1/2 size-[56rem] -translate-x-1/2 -translate-y-1/2 text-champagne/80" seed={41} rings={11} draw={false} />
+      {WREATH.map(({ Icon, className }, i) => (
+        <Icon key={i} className={`animate-float absolute hidden sm:block ${className}`} style={{ animationDelay: `${-i * 1.3}s` }} />
+      ))}
+
+      <Container className="relative text-center">
+        <h2 className="mx-auto font-display text-6xl font-medium leading-[0.95] tracking-[-0.02em] text-ink sm:text-8xl">
+          <LineReveal lines={["Every menu has a story.", <em key="d" className="font-normal italic text-gold">Discover yours.</em>]} />
+        </h2>
+        <Reveal delay={0.2}>
+          <p className="mx-auto mt-8 max-w-md text-pretty text-[17px] leading-relaxed text-ink-muted">
+            Let MenuMind help you understand every dish before your first bite.
+          </p>
+        </Reveal>
+        <Reveal delay={0.3} className="mt-10 flex justify-center">
+          <Magnetic>
+            <Link href="#restaurants" className={buttonStyles({ size: "lg" })}>
+              Explore MenuMind AI
+              <ArrowDown className="size-4" aria-hidden />
+            </Link>
+          </Magnetic>
+        </Reveal>
+      </Container>
+    </section>
+  );
+}
