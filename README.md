@@ -2,7 +2,7 @@
 
 An AI dining companion for restaurants. Guests scan the QR code on their table, browse the menu, ask questions by **text or voice**, identify a dish **from a photo**, and build an **order**. Every answer is grounded in that restaurant's real menu data, and MenuMind says so when the menu doesn't have the answer.
 
-Built with **Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Framer Motion** on the front end and **FastAPI · Gemini · ChromaDB · Sentence-Transformers (RAG)** on the back end. Runs entirely on free tiers.
+Built with **Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Framer Motion** on the front end and **FastAPI · Gemini · ChromaDB · MiniLM embeddings on ONNX Runtime (RAG)** on the back end. Runs entirely on free tiers (Render + Vercel).
 
 ---
 
@@ -41,6 +41,7 @@ Built with **Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Framer Mo
 - **Grounding over fluency.** Structured questions (vegetarian, under ₹300, no dairy, mild, "tell me about X", follow-ups) are answered **deterministically** from menu data in ~0.3 s with no LLM call. Only open-ended questions reach Gemini, whose prompt forbids inventing dishes, prices, ingredients or allergens.
 - **The model can't name a dish that doesn't exist.** Vision answers are constrained by a JSON-schema `enum` of the restaurant's dish IDs, then re-validated server-side.
 - **The server owns prices.** Orders send only dish IDs and quantities; prices sent by a client are ignored.
+- **Fits free hosting.** Embeddings run all-MiniLM-L6-v2 on ONNX Runtime (bundled with ChromaDB) instead of PyTorch: identical vectors (cosine 1.0), about half the memory (~250 MB vs ~505 MB), so the API fits Render's free 512 MB instance.
 - **Bounded AI latency.** Gemini runs at minimal thinking level (a tool-using turn dropped from ~50 s to ~5 s), a 20 s per-attempt timeout, and one retry for 5xx only. Rate-limit (429) responses fail fast with a clear message instead of the SDK sleeping on `Retry-After` for minutes.
 - **Free-tier aware.** Identical questions and photos are served from an in-memory cache (1 h TTL) so demos don't burn the daily Gemini quota.
 - **Swappable voice.** `lib/voice/types.ts` defines `SpeechInput`/`SpeechOutput`; the browser implementation can be replaced by a streaming voice provider without UI changes.
@@ -57,7 +58,7 @@ backend/                 FastAPI app
   orders.py              order validation, pricing, storage
   data/menu.json         menu data (flat list; restaurant_id + dish_id identify a dish)
   tests/                 pytest suite (no network, no real Gemini calls)
-  Dockerfile             container for Hugging Face Spaces / any host
+  Dockerfile             optional container image (Render uses render.yaml instead)
 menumind-github/
   frontend-next/         Next.js app
     app/                 routes (App Router)
@@ -66,7 +67,8 @@ menumind-github/
     lib/                 API client, domain logic (menu, filters, cart, qr, speech), types
     tests/               unit tests (Node's built-in test runner)
   _archive/              the original Vite chat UI, kept for reference only
-DEPLOYMENT.md            free hosting guide (Hugging Face Spaces + Vercel)
+render.yaml              Render Blueprint for the backend (free plan)
+DEPLOYMENT.md            free hosting guide (Render + Vercel)
 ```
 
 ## Running locally
@@ -84,7 +86,7 @@ copy .env.example .env            # macOS/Linux: cp .env.example .env, then add 
 uvicorn main:app --reload         # http://localhost:8000/docs
 ```
 
-The first request that needs semantic search downloads the MiniLM embedding model (~90 MB) once.
+The first request that needs semantic search downloads the MiniLM embedding model (ONNX, ~80 MB) once. No PyTorch is needed; the API uses about 250 MB of RAM.
 
 ### Frontend
 
@@ -109,6 +111,8 @@ Voice needs Chrome, Edge or Safari. Camera and microphone need `localhost` or HT
 | `GEMINI_MAX_RETRIES` | `1` | Extra attempts for transient 5xx errors (never for 429) |
 | `CORS_ORIGINS` | localhost:3000/5173 | Comma-separated web app origins allowed to call the API |
 | `MENU_PATH` | `data/menu.json` | Menu data file |
+| `EMBEDDING_BACKEND` | `onnx` | `onnx` (no PyTorch) or `sentence-transformers` (install it separately) |
+| `EMBEDDING_CACHE_DIR` | none | Where to store the downloaded ONNX model (relative to `backend/`) |
 
 ## Tests
 
@@ -138,7 +142,7 @@ Interactive docs at `/docs` when the backend is running.
 ## Known limitations
 
 - **Gemini free tier:** about 20 requests/day per Google Cloud project. Each open-ended chat answer uses up to 2; each new photo uses 1. Deterministic answers and cached repeats use none. When the limit is hit, users see a clear message.
-- **Orders are recorded, not fulfilled:** there is no staff/kitchen view, status updates or payment. On hosts with ephemeral disks (including Hugging Face Spaces' free tier), `orders.json` resets on restart.
+- **Orders are recorded, not fulfilled:** there is no staff/kitchen view, status updates or payment. On hosts with ephemeral disks (including Render's free plan), `orders.json` resets on restart.
 - **Browser speech** quality and language support vary by browser and device; Chrome/Edge send audio to their vendor's speech service. Firefox has no speech recognition.
 - **Dish images:** the bundled data has only placeholder illustrations, so the UI uses typographic artwork instead of photos.
 - **Vision accuracy** on real photos of menu dishes hasn't been benchmarked (the off-menu and multi-dish cases behave correctly).

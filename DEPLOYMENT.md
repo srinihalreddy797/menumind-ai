@@ -1,56 +1,45 @@
 # Deploying MenuMind for free
 
-Deploying puts the app on public HTTPS addresses, which phones need for the **camera** (QR scanning, dish photos) and **microphone** (voice), and so printed QR codes work from any phone.
+Deploying puts the app on public HTTPS addresses, which phones need for the **camera** (QR scanning, dish photos) and **microphone** (voice), and so printed QR codes work from any phone. Everything below uses **free plans with no payment method**.
 
-| Part | Host (free tier) | Why |
+| Part | Host (free plan) | Notes |
 | --- | --- | --- |
-| Backend (FastAPI + embeddings) | **Hugging Face Spaces**, Docker SDK | Free CPU Space with 16 GB RAM: enough for PyTorch and the MiniLM model |
-| Frontend (Next.js) | **Vercel** Hobby plan | First-class Next.js hosting, HTTPS, preview deploys |
+| Backend (FastAPI) | **Render**, free web service, via `render.yaml` | 512 MB RAM, 0.1 CPU. MenuMind uses ~250 MB because embeddings run on ONNX Runtime instead of PyTorch. Sleeps after 15 min without traffic; the next request wakes it in about a minute. |
+| Frontend (Next.js) | **Vercel**, Hobby plan | HTTPS and automatic deploys from GitHub |
 
-> **Status:** these steps are prepared but have not been run. Docker wasn't available on the development machine, so the `backend/Dockerfile` build is untested. Expect to fix small issues on the first deploy.
+> Hugging Face Docker Spaces were the original plan, but running them on free CPU now requires a paid PRO subscription, so they're not used.
 
-## 1. Backend on Hugging Face Spaces
+## 1. Backend on Render
 
-1. Create a free account at huggingface.co → **New Space** → SDK **Docker** → template **Blank** → hardware **CPU basic (free)**.
-2. Add the backend files to the Space repository: everything inside `backend/` at the **root** of the Space, including `Dockerfile` and `.dockerignore`. Do **not** upload `backend/.env`; `.dockerignore` also excludes it as a safety net.
-3. The Space's `README.md` must start with this front matter so Spaces knows the port:
+1. Sign up at https://dashboard.render.com/register (signing in with GitHub is easiest). You don't need to add a payment method. Without one, Render **suspends** free services when a free limit runs out instead of charging.
+2. **New → Blueprint** → connect GitHub → choose the `menumind-ai` repository. Render reads `render.yaml` and proposes one **free** web service, `menumind-api`.
+3. When asked for `GEMINI_API_KEY`, paste your key from Google AI Studio. It's stored as a secret on Render and never in the repository.
+4. **Apply / Deploy.** The first build installs dependencies and downloads the embedding model (a few minutes).
+5. Open `https://<service>.onrender.com/health`. You should see `{"status":"ok",...}`.
 
-   ```yaml
-   ---
-   title: MenuMind API
-   sdk: docker
-   app_port: 7860
-   ---
-   ```
+`render.yaml` sets `CORS_ORIGINS` to `https://menumind-ai.vercel.app`. If Vercel gives your site a different address, update that variable in Render (**Environment** tab) to match exactly (scheme + host, no trailing slash).
 
-4. **Settings → Variables and secrets.** Add as **secrets** (never commit them):
-   - `GEMINI_API_KEY`: your key from Google AI Studio.
-
-   Add as variables:
-   - `CORS_ORIGINS`: `https://<your-app>.vercel.app` (add custom domains comma-separated).
-   - Optional: `GEMINI_MODEL`, `GEMINI_THINKING_LEVEL`, `GEMINI_TIMEOUT_SECONDS`.
-5. Wait for the build, then open `https://<user>-<space>.hf.space/health`. You should see `{"status":"ok",...}`.
-
-**Free-tier behaviour to expect**
-- The Space **sleeps after inactivity**; the first request afterwards takes a while to wake it.
-- The disk is **ephemeral**: `data/orders.json` and the ChromaDB index reset on restart. The index rebuilds itself from `menu.json`; orders are lost. Use a database before relying on orders.
+**Free-plan behaviour**
+- **Cold starts:** after 15 idle minutes, the first request takes about a minute while the service wakes.
+- **Ephemeral disk:** `data/orders.json` and the search index reset on restarts, redeploys and spin-downs. The index rebuilds itself from `menu.json`; orders are lost. Use a database before relying on orders.
+- **Monthly allowance:** 750 free instance hours per month, enough for one always-on service.
 
 ## 2. Frontend on Vercel
 
-1. Push the repository to GitHub (keep `.env` files out; the root `.gitignore` already excludes them and `orders.json`).
-2. vercel.com → **Add New Project** → import the repo.
-3. **Root Directory:** `menumind-github/frontend-next`. Framework: Next.js (auto-detected). Vercel detects pnpm from `pnpm-lock.yaml`.
+1. Sign up at https://vercel.com/signup with GitHub and choose the **Hobby** (free) plan.
+2. **Add New → Project** → import `menumind-ai`.
+3. **Root Directory:** `menumind-github/frontend-next`. Framework preset: Next.js (auto-detected).
 4. **Environment variables:**
-   - `NEXT_PUBLIC_MENUMIND_API_URL` = `https://<user>-<space>.hf.space`
-   - `NEXT_PUBLIC_SITE_URL` = `https://<your-app>.vercel.app` (used inside printed QR codes)
-5. Deploy, then put the Vercel URL into the Space's `CORS_ORIGINS` (step 1.4) if you haven't already.
+   - `NEXT_PUBLIC_MENUMIND_API_URL` = `https://<service>.onrender.com` (from step 1.5, no trailing slash)
+   - `NEXT_PUBLIC_SITE_URL` = your Vercel address, e.g. `https://menumind-ai.vercel.app` (used inside printed QR codes)
+5. **Deploy.** If the final address differs from what you entered, update `NEXT_PUBLIC_SITE_URL` (and Render's `CORS_ORIGINS`) and redeploy.
 
-## 3. After deploying
+## 3. Check it on a phone
 
-- Open `https://<your-app>.vercel.app/qr`. The "points to localhost" warning should be gone. Print a code and scan it with a phone camera.
-- On a phone: try voice on the **Ask** tab, the in-app scanner on `/scan`, and **Identify a dish by photo**.
-- If the browser shows CORS errors, check that `CORS_ORIGINS` exactly matches the site origin (scheme + host, no trailing slash).
+- `/qr`: the "points to localhost" warning should be gone. Print a code and scan it with the phone's camera app.
+- **Ask** tab: tap the mic (Chrome, Edge or Safari).
+- **Menu → Identify a dish by photo**: try a real food photo.
 
 ## Cost
 
-Both tiers are free. The only metered dependency is Gemini; the free tier allows roughly 20 requests per day per Google Cloud project. Without billing enabled, going over the limit simply shows users a "usage limit reached" message.
+Render Free, Vercel Hobby and GitHub are $0. Gemini stays on its free tier (about 20 requests/day per Google Cloud project). Without billing enabled, going over shows users a "usage limit reached" message; nothing is charged.

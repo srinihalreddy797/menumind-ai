@@ -1,10 +1,13 @@
 # Minimum versions are the ones MenuMind is tested with.
 # google-genai >= 2.18 is required: rag.py and vision.py use the Interactions API
 # (client.interactions.create, response_format, thinking_level).
+#
+# Embeddings run all-MiniLM-L6-v2 on ONNX Runtime, which chromadb already includes,
+# so PyTorch/sentence-transformers are not needed (keeps memory ~250 MB for free hosting).
+# To use EMBEDDING_BACKEND=sentence-transformers, also `pip install sentence-transformers`.
 fastapi>=0.115
 uvicorn[standard]>=0.30
 pydantic-settings>=2.4
 google-genai>=2.18
 requests>=2.32
 chromadb>=1.5
-sentence-transformers>=5.0

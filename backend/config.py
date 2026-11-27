@@ -25,6 +25,11 @@ class Settings(BaseSettings):
     menu_path: str = "data/menu.json"
     chroma_path: str = "chroma_store"
     chroma_collection_name: str = "restaurant_menu"
+    # "onnx" runs all-MiniLM-L6-v2 without PyTorch (small enough for free hosting).
+    # "sentence-transformers" uses embedding_model_name and needs that package installed.
+    embedding_backend: str = "onnx"
+    # Optional folder (relative to backend/) for the downloaded ONNX model; default is ~/.cache/chroma.
+    embedding_cache_dir: str = ""
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     restaurant_faqs: str = (
         "Hours: 10 AM to 10 PM daily. "

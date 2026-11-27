@@ -1,0 +1,25 @@
+# Render Blueprint for the MenuMind API (free plan).
+# Render dashboard -> New -> Blueprint -> select this repository.
+services:
+  - type: web
+    name: menumind-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    # Installs deps and downloads the ONNX embedding model into backend/.models at build time.
+    buildCommand: pip install -r requirements.txt && python -c "from rag import create_embeddings; create_embeddings(['warm up'])"
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: EMBEDDING_CACHE_DIR
+        value: .models
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash
+      - key: CORS_ORIGINS
+        value: https://menumind-ai.vercel.app,http://localhost:3000
+      # Secret: Render asks for the value when you create the Blueprint. Never commit it.
+      - key: GEMINI_API_KEY
+        sync: false

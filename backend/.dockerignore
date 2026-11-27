@@ -16,3 +16,4 @@ venv/
 # Not needed in production
 tests/
 requirements-dev.txt
+.models/

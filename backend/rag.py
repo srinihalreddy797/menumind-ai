@@ -10,12 +10,11 @@ import time
 from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import chromadb
 from google import genai
 from google.genai import types as genai_types
-from sentence_transformers import SentenceTransformer
 
 from config import get_settings
 from tools import filter_menu, get_dish_details, load_menu_items, menu_item_to_text, recommend_dishes
@@ -155,15 +154,33 @@ def load_menu() -> list[dict[str, Any]]:
 def create_embeddings(texts: list[str]) -> list[list[float]]:
     """Creates MiniLM embeddings for menu text or user questions."""
 
-    embeddings = get_embedding_model().encode(texts, convert_to_numpy=True)
-    return embeddings.tolist()
+    return [[float(value) for value in vector] for vector in get_embedding_model()(texts)]
 
 
 @lru_cache
-def get_embedding_model() -> SentenceTransformer:
-    """Loads the MiniLM embedding model only when semantic search needs it."""
+def get_embedding_model() -> Callable[[list[str]], Any]:
+    """Loads the embedding model only when semantic search needs it.
 
-    return SentenceTransformer(settings.embedding_model_name)
+    Default ("onnx"): all-MiniLM-L6-v2 through ChromaDB's bundled ONNX runtime. It
+    produces the same vectors as sentence-transformers (verified cosine 1.0) without
+    PyTorch, keeping the service under 512 MB so it fits free hosting tiers.
+    Set EMBEDDING_BACKEND=sentence-transformers (and install it) for other models.
+    """
+
+    if settings.embedding_backend == "sentence-transformers":
+        from sentence_transformers import SentenceTransformer  # optional dependency
+
+        model = SentenceTransformer(settings.embedding_model_name)
+        return lambda texts: model.encode(texts, convert_to_numpy=True)
+
+    from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2
+
+    model = ONNXMiniLM_L6_V2()
+    if settings.embedding_cache_dir:
+        # Keep the downloaded model inside the app folder so hosts that only persist
+        # the build directory (e.g. Render) download it once at build time.
+        model.DOWNLOAD_PATH = (BASE_DIR / settings.embedding_cache_dir / model.MODEL_NAME).resolve()
+    return model
 
 
 def initialize_vector_db() -> None:

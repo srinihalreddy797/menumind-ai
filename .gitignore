@@ -28,3 +28,6 @@ backend/data/.orders-*.json
 
 # Logs
 *.log
+
+# Downloaded embedding model (fetched at build time)
+backend/.models/
