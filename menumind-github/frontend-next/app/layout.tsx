@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Inter } from "next/font/google";
+import { Allura, Cormorant_Garamond, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/Providers";
@@ -20,6 +20,14 @@ const sans = Inter({
   display: "swap",
 });
 
+/** Connected script used only for the MenuMind signature wordmark. */
+const signature = Allura({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-signature",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: {
     default: "MenuMind AI · Your AI dining companion",
@@ -36,7 +44,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${signature.variable}`}>
       <body>
         <a
           href="#main"

@@ -11,7 +11,6 @@ import { SectionIntro } from "@/components/home/SectionIntro";
 import { StoryLine } from "@/components/home/StoryLine";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
-import { CursorGlow } from "@/components/motion/CursorGlow";
 import { SmoothScroll } from "@/components/motion/SmoothScroll";
 import { Container } from "@/components/ui/Container";
 import { getHomeDataSafe } from "@/lib/data/home";
@@ -20,7 +19,6 @@ export default function HomePage() {
   return (
     <>
       <SmoothScroll />
-      <CursorGlow />
       <SiteHeader />
       <main id="main" className="relative z-[1]">
         <HomeHero />
