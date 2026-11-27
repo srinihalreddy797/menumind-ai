@@ -716,10 +716,10 @@ function BurgerScene(props: SceneProps & { active: boolean; onContextLost?: () =
       shadows
       dpr={[1, 1.75]}
       frameloop={frameloop}
-      camera={{ position: [0, 1.15, 8.2], fov: 32 }}
+      camera={{ position: [0, 1.15, 8.4], fov: 32 }}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       onCreated={({ camera, gl }) => {
-        camera.lookAt(0, 0.12, 0); // framed so the raised, tilted, hovered top bun never touches the edge
+        camera.lookAt(0, 0.1, 0); // framed so the raised, tilted, hovered top bun never touches the edge
         gl.toneMappingExposure = 1.05;
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
         // If the GPU drops the context (driver reset, memory pressure), fall back to the illustration.

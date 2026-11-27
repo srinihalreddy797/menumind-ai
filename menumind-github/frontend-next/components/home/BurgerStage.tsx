@@ -81,67 +81,96 @@ export function BurgerStage() {
   const selectedLayer = BURGER_LAYERS.find((l) => l.id === selected) ?? null;
 
   return (
-    <div ref={container} className="relative aspect-square w-full">
-      {/* Orbital contours + botanicals carried over from the editorial language */}
-      <ContourLines className="absolute inset-[-10%] text-[#c9a884]" seed={11} rings={10} />
-      <LeafSprig className="absolute -left-2 top-[8%] size-20 -rotate-12 text-[#5e8a4e]/70 sm:size-24" />
-      <Chili className="absolute right-[2%] top-[4%] size-16 rotate-12 text-[#b96143]/80 sm:size-20" />
-      <StarAnise className="absolute bottom-[8%] left-[4%] size-14 text-[#9a5a3c]/60 sm:size-16" />
+    <div className="w-full">
+      {/* Nothing is laid over the 3D square, so the burger can be framed evenly top and bottom. */}
+      <div ref={container} className="relative aspect-square w-full">
+        {/* Orbital contours + botanicals carried over from the editorial language */}
+        <ContourLines className="absolute inset-[-10%] text-[#c9a884]" seed={11} rings={10} />
+        <LeafSprig className="absolute -left-2 top-[8%] size-20 -rotate-12 text-[#5e8a4e]/70 sm:size-24" />
+        <Chili className="absolute right-[2%] top-[4%] size-16 rotate-12 text-[#b96143]/80 sm:size-20" />
+        <StarAnise className="absolute bottom-[8%] left-[4%] size-14 text-[#9a5a3c]/60 sm:size-16" />
 
-      {mode === "3d" && (
-        <>
-          <div className="absolute inset-0">
-            <BurgerScene
-              hovered={hoveredRef}
-              onHover={setHovered}
-              onSelect={select}
-              overlay={overlay}
-              animate={!reduceMotion}
-              active={visible}
-              onContextLost={onContextLost}
-            />
-          </div>
-          <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+        {mode === "3d" && (
+          <>
+            <div className="absolute inset-0">
+              <BurgerScene
+                hovered={hoveredRef}
+                onHover={setHovered}
+                onSelect={select}
+                overlay={overlay}
+                animate={!reduceMotion}
+                active={visible}
+                onContextLost={onContextLost}
+              />
+            </div>
+            <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+              {BURGER_LAYERS.map((layer) => (
+                <path
+                  key={layer.id}
+                  ref={(el) => {
+                    if (el) overlay.current.paths.set(layer.id, el);
+                    else overlay.current.paths.delete(layer.id);
+                  }}
+                  fill="none"
+                  stroke="#b96143"
+                  strokeWidth={1.2}
+                  strokeLinecap="round"
+                  style={{ opacity: hovered === layer.id ? 1 : 0, transition: "opacity 0.2s" }}
+                />
+              ))}
+            </svg>
             {BURGER_LAYERS.map((layer) => (
-              <path
+              <span
                 key={layer.id}
                 ref={(el) => {
-                  if (el) overlay.current.paths.set(layer.id, el);
-                  else overlay.current.paths.delete(layer.id);
+                  if (el) overlay.current.labels.set(layer.id, el);
+                  else overlay.current.labels.delete(layer.id);
                 }}
-                fill="none"
-                stroke="#b96143"
-                strokeWidth={1.2}
-                strokeLinecap="round"
-                style={{ opacity: hovered === layer.id ? 1 : 0, transition: "opacity 0.2s" }}
-              />
-            ))}
-          </svg>
-          {BURGER_LAYERS.map((layer) => (
-            <span
-              key={layer.id}
-              ref={(el) => {
-                if (el) overlay.current.labels.set(layer.id, el);
-                else overlay.current.labels.delete(layer.id);
-              }}
-              aria-hidden
-              className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-2xl bg-[#fbf7f0]/95 px-3.5 py-1.5 text-[#29221d] shadow-[0_0_0_1px_rgba(185,97,67,0.14),0_12px_28px_-12px_rgba(80,48,28,0.5)] backdrop-blur-sm transition-opacity duration-200"
-              style={{ opacity: hovered === layer.id ? 1 : 0 }}
-            >
-              <span className="flex items-center gap-2 font-display text-lg italic leading-tight">
-                <span className="size-2 rounded-full" style={{ background: layer.swatch }} />
-                {layer.name}
+                aria-hidden
+                className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-2xl bg-[#fbf7f0]/95 px-3.5 py-1.5 text-[#29221d] shadow-[0_0_0_1px_rgba(185,97,67,0.14),0_12px_28px_-12px_rgba(80,48,28,0.5)] backdrop-blur-sm transition-opacity duration-200"
+                style={{ opacity: hovered === layer.id ? 1 : 0 }}
+              >
+                <span className="flex items-center gap-2 font-display text-lg italic leading-tight">
+                  <span className="size-2 rounded-full" style={{ background: layer.swatch }} />
+                  {layer.name}
+                </span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a4e33]">Click for details</span>
               </span>
-              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a4e33]">Click for details</span>
-            </span>
-          ))}
-        </>
-      )}
+            ))}
+          </>
+        )}
 
-      {mode === "illustration" && <BurgerIllustration selected={selected} onSelect={select} />}
+        {mode === "illustration" && <BurgerIllustration selected={selected} onSelect={select} />}
+
+        {/* Keyboard / screen-reader access to every layer */}
+        <ul className="sr-only">
+          {BURGER_LAYERS.map((layer) => (
+            <li key={layer.id}>
+              <button type="button" onClick={() => select(layer.id)}>
+                {layer.name}: learn more
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <AnimatePresence>
+          {selectedLayer && (
+            <LayerPanel
+              key={selectedLayer.id}
+              layer={selectedLayer}
+              onClose={() => setSelected(null)}
+              onWhole={() => {
+                setSelected(null);
+                setWholeOpen(true);
+              }}
+            />
+          )}
+          {wholeOpen && <WholeBurgerPanel key="whole" onClose={() => setWholeOpen(false)} onSelect={select} />}
+        </AnimatePresence>
+      </div>
 
       {/* Hint + whole-dish entry point */}
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2">
+      <div className="relative z-[1] -mt-2 flex flex-col items-center gap-2">
         <button
           type="button"
           onClick={() => {
@@ -158,32 +187,6 @@ export function BurgerStage() {
           {mode === "illustration" ? "Tap a layer to learn more" : "Hover a layer · click to learn more"}
         </p>
       </div>
-
-      {/* Keyboard / screen-reader access to every layer */}
-      <ul className="sr-only">
-        {BURGER_LAYERS.map((layer) => (
-          <li key={layer.id}>
-            <button type="button" onClick={() => select(layer.id)}>
-              {layer.name}: learn more
-            </button>
-          </li>
-        ))}
-      </ul>
-
-      <AnimatePresence>
-        {selectedLayer && (
-          <LayerPanel
-            key={selectedLayer.id}
-            layer={selectedLayer}
-            onClose={() => setSelected(null)}
-            onWhole={() => {
-              setSelected(null);
-              setWholeOpen(true);
-            }}
-          />
-        )}
-        {wholeOpen && <WholeBurgerPanel key="whole" onClose={() => setWholeOpen(false)} onSelect={select} />}
-      </AnimatePresence>
     </div>
   );
 }
