@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
+import { memo, useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 
@@ -56,10 +56,35 @@ function setVertexColors(geometry: THREE.BufferGeometry, colorAt: (p: THREE.Vect
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
 }
 
-const bread = () =>
+/** Fine grey-scale grain used as a bump map (crumb pores, crust). Values only, so no colour space. */
+function grainTexture(size: number, seed: number, dots: number, repeat: [number, number]) {
+  const random = seeded(seed);
+  const texture = canvasTexture(size, (ctx, s) => {
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, s, s);
+    for (let i = 0; i < dots; i++) {
+      const v = Math.floor(70 + random() * 120);
+      ctx.fillStyle = `rgba(${v},${v},${v},0.55)`;
+      ctx.beginPath();
+      ctx.ellipse(random() * s, random() * s, 0.6 + random() * 2.2, 0.5 + random() * 1.4, random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(...repeat);
+  return texture;
+}
+
+/** Bread: subtle pore bump; the top bun also gets a light egg-wash glaze. */
+const bread = (glaze = false) =>
   new THREE.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.6,
+    roughness: glaze ? 0.52 : 0.64,
+    bumpMap: grainTexture(256, glaze ? 41 : 43, 2200, [7, 2]),
+    bumpScale: 0.6,
+    clearcoat: glaze ? 0.22 : 0,
+    clearcoatRoughness: 0.45,
     sheen: 0.22,
     sheenRoughness: 0.6,
     envMapIntensity: 0.6,
@@ -104,7 +129,7 @@ function buildTopBun(): Built {
     return pale.clone().lerp(toasted, Math.min(1, t * 0.95 + 0.08 + Math.sin(p.x * 9 + p.z * 7) * 0.03));
   });
   geometry.computeVertexNormals();
-  const material = bread();
+  const material = bread(true);
   const bun = new THREE.Mesh(geometry, material);
   const group = new THREE.Group();
   group.add(bun);
@@ -163,6 +188,34 @@ function buildBottomBun(): Built {
 function buildLettuce(): Built {
   const group = new THREE.Group();
   const materials: THREE.MeshStandardMaterial[] = [];
+  // Radiating veins (bump only), drawn once and shared by both leaves.
+  const random = seeded(53);
+  const veins = canvasTexture(512, (ctx, s) => {
+    const c = s / 2;
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, s, s);
+    ctx.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const a = (i / 26) * Math.PI * 2 + random() * 0.12;
+      ctx.strokeStyle = "rgba(220,220,220,0.75)";
+      ctx.lineWidth = 3 + random() * 2;
+      ctx.beginPath();
+      ctx.moveTo(c, c);
+      const bend = (random() - 0.5) * 0.25;
+      ctx.quadraticCurveTo(c + Math.cos(a + bend) * c * 0.5, c + Math.sin(a + bend) * c * 0.5, c + Math.cos(a) * c, c + Math.sin(a) * c);
+      ctx.stroke();
+      for (let k = 1; k < 4; k++) {
+        const r0 = (k / 4) * c * 0.9;
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = "rgba(200,200,200,0.5)";
+        ctx.beginPath();
+        ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
+        ctx.lineTo(c + Math.cos(a + 0.12) * (r0 + c * 0.14), c + Math.sin(a + 0.12) * (r0 + c * 0.14));
+        ctx.stroke();
+      }
+    }
+  });
+  veins.colorSpace = THREE.NoColorSpace;
   [0, 1].forEach((layer) => {
     const outer = 1.2 - layer * 0.06;
     const geometry = new THREE.RingGeometry(0.01, outer, 200, 12);
@@ -187,6 +240,10 @@ function buildLettuce(): Built {
     const material = new THREE.MeshPhysicalMaterial({
       vertexColors: true,
       roughness: 0.42,
+      bumpMap: veins,
+      bumpScale: 1.4,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.35,
       sheen: 0.35,
       sheenColor: new THREE.Color("#e9ffc8"),
       side: THREE.DoubleSide,
@@ -262,6 +319,8 @@ function buildCheese(): Built {
   geometry.computeVertexNormals();
   const material = new THREE.MeshPhysicalMaterial({
     color: "#f2b234",
+    bumpMap: grainTexture(128, 61, 260, [3, 3]),
+    bumpScale: 0.25,
     roughness: 0.38,
     clearcoat: 0.3,
     clearcoatRoughness: 0.3,
@@ -313,8 +372,15 @@ function buildPatty(): Built {
   const dark = new THREE.Color("#3f2213");
   const light = new THREE.Color("#7a4426");
   setVertexColors(geometry, (p) => dark.clone().lerp(light, 0.5 + 0.5 * Math.sin(Math.atan2(p.z, p.x) * 23 + p.y * 30)));
-  const sideMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 });
-  const capMat = new THREE.MeshStandardMaterial({ map: crust, bumpMap: crust, bumpScale: 2.2, roughness: 0.72 });
+  const sideMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.74, clearcoat: 0.12, clearcoatRoughness: 0.6 });
+  const capMat = new THREE.MeshPhysicalMaterial({
+    map: crust,
+    bumpMap: crust,
+    bumpScale: 2.2,
+    roughness: 0.7,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.55,
+  });
   return { object: new THREE.Mesh(geometry, [sideMat, capMat, capMat]), materials: [sideMat, capMat] };
 }
 
@@ -427,6 +493,20 @@ type SceneProps = {
   animate: boolean;
 };
 
+/** Free every GPU resource the procedural burger created. */
+function disposeObject(object: THREE.Object3D) {
+  object.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry.dispose();
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const m of materials) {
+      for (const value of Object.values(m)) if (value instanceof THREE.Texture) value.dispose();
+      m.dispose();
+    }
+  });
+}
+
 const HIGHLIGHT = new THREE.Color("#ff9f6b");
 const NO_GLOW = new THREE.Color(0, 0, 0);
 
@@ -435,7 +515,10 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
   const layerRefs = useRef<Array<THREE.Group | null>>([]);
   const pointer = useRef({ x: 0, y: 0 });
   const scroll = useRef(0);
-  const { camera, size, gl } = useThree();
+  const eased = useRef({ scroll: 0, spin: 0 });
+  const perf = useRef({ frames: 0, time: 0, lowered: false });
+  const lastHover = useRef<BurgerLayerId | null>(null);
+  const { camera, size, gl, invalidate } = useThree();
 
   const layers = useMemo(
     () =>
@@ -451,8 +534,11 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
       }),
     [],
   );
+  useEffect(() => () => layers.forEach((layer) => disposeObject(layer.object)), [layers]);
 
   useEffect(() => {
+    // Pointer tilt and scroll choreography are motion; skip the listeners entirely when reduced.
+    if (!animate) return;
     const onMove = (e: PointerEvent) => {
       pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
@@ -467,7 +553,7 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [animate]);
 
   const center = useMemo(() => new THREE.Vector3(), []);
   const right = useMemo(() => new THREE.Vector3(), []);
@@ -477,14 +563,36 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
     const g = root.current;
     if (!g) return;
     const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.1); // no jumps after a paused tab
+    const k = 1 - Math.exp(-dt * 6); // frame-rate independent easing
+
+    // Adaptive quality: if the first ~2s run below ~40fps, drop to 1x pixel ratio.
+    const p = perf.current;
+    if (animate && !p.lowered && p.time < 2.5) {
+      p.frames += 1;
+      p.time += dt;
+      if (p.frames >= 90 && p.time / p.frames > 1 / 40) {
+        p.lowered = true;
+        state.setDpr(1);
+      }
+    }
+
     if (animate) {
-      g.rotation.y += delta * 0.18;
-      g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, 0.12 + pointer.current.y * 0.12, 0.05);
-      g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, -pointer.current.x * 0.07, 0.05);
+      eased.current.scroll += (scroll.current - eased.current.scroll) * k;
+      eased.current.spin += dt * 0.18;
+      const s = eased.current.scroll;
+      // Scrolling away turns the burger a little further and lets it sink as the layers settle.
+      g.rotation.y = eased.current.spin + s * 0.9;
+      g.rotation.x = THREE.MathUtils.lerp(g.rotation.x, 0.12 + pointer.current.y * 0.12 + s * 0.08, k);
+      g.rotation.z = THREE.MathUtils.lerp(g.rotation.z, -pointer.current.x * 0.07, k);
+      g.position.y = -1.22 - s * 0.25;
     }
     // Exploded at the top of the page; the layers settle together as you scroll.
-    const explode = animate ? 1 - scroll.current * 0.55 : 1;
+    const explode = animate ? 1 - eased.current.scroll * 0.55 : 1;
     right.setFromMatrixColumn(camera.matrixWorld, 0);
+    let settling = false;
+    const hoverChanged = lastHover.current !== hovered.current;
+    lastHover.current = hovered.current;
 
     layers.forEach((layer, i) => {
       const group = layerRefs.current[i];
@@ -492,26 +600,36 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
       const float = animate ? Math.sin(t * 0.9 + i * 0.8) * 0.035 : 0;
       group.position.y = layer.y * explode + float;
       const isHover = hovered.current === layer.id;
-      group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, isHover ? 1.06 : 1, 0.15));
+      const targetScale = isHover ? 1.06 : 1;
+      group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.18));
+      if (Math.abs(group.scale.x - targetScale) > 0.001) settling = true;
       for (const m of layer.materials) {
         m.emissive.lerp(isHover ? HIGHLIGHT : NO_GLOW, 0.2);
         m.emissiveIntensity = 0.22;
       }
+
+      // Only the hovered layer's label is visible, so only it needs positioning.
+      if (!isHover && !hoverChanged) return;
 
       // Overlay: leader line from the layer's right edge to its label.
       group.getWorldPosition(center);
       edge.copy(center).addScaledVector(right, 1.12);
       center.project(camera);
       edge.project(camera);
-      const ex = ((edge.x + 1) / 2) * size.width;
+      const rightX = ((edge.x + 1) / 2) * size.width;
       const ey = ((1 - edge.y) / 2) * size.height;
-      const flip = ex > size.width - 150;
-      const lx = flip ? ex - 2.2 * (ex - ((center.x + 1) / 2) * size.width) - 28 : ex + 28;
+      // Not enough room for the tooltip on the right: anchor it to the layer's left edge instead,
+      // so the leader line never cuts across the burger.
+      const flip = rightX > size.width - 190;
+      const ex = flip ? 2 * (((center.x + 1) / 2) * size.width) - rightX : rightX;
+      const lx = flip ? ex - 28 : ex + 28;
       const path = overlay.current.paths.get(layer.id);
       if (path) path.setAttribute("d", `M${ex.toFixed(1)} ${ey.toFixed(1)} C${(ex + (flip ? -14 : 14)).toFixed(1)} ${ey.toFixed(1)} ${(lx + (flip ? 14 : -14)).toFixed(1)} ${ey.toFixed(1)} ${lx.toFixed(1)} ${ey.toFixed(1)}`);
       const label = overlay.current.labels.get(layer.id);
       if (label) label.style.transform = `translate(${lx.toFixed(1)}px, ${ey.toFixed(1)}px) translate(${flip ? "-100%" : "0"}, -50%)`;
     });
+    // Reduced motion renders on demand: keep drawing only while a hover transition eases.
+    if (!animate && settling) invalidate();
   });
 
   const setCursor = (on: boolean) => {
@@ -532,6 +650,7 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
             hovered.current = layer.id;
             onHover(layer.id);
             setCursor(true);
+            invalidate();
           }}
           onPointerOut={() => {
             if (hovered.current === layer.id) {
@@ -539,6 +658,7 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
               onHover(null);
             }
             setCursor(false);
+            invalidate();
           }}
           onClick={(e) => {
             e.stopPropagation();
@@ -587,19 +707,26 @@ function Crumbs({ animate }: { animate: boolean }) {
   );
 }
 
-export default function BurgerScene(props: SceneProps & { active: boolean }) {
-  const { active, ...rest } = props;
+function BurgerScene(props: SceneProps & { active: boolean; onContextLost?: () => void }) {
+  const { active, onContextLost, ...rest } = props;
+  // Off-screen: no frames at all. Reduced motion: a still burger, redrawn only on interaction.
+  const frameloop = !active ? "never" : rest.animate ? "always" : "demand";
   return (
     <Canvas
       shadows
-      dpr={[1, 1.5]}
-      frameloop={active ? "always" : "never"}
+      dpr={[1, 1.75]}
+      frameloop={frameloop}
       camera={{ position: [0, 1.15, 7.2], fov: 32 }}
       gl={{ antialias: true, alpha: true, powerPreference: "low-power" }}
       onCreated={({ camera, gl }) => {
         camera.lookAt(0, -0.05, 0);
         gl.toneMappingExposure = 1.05;
         gl.shadowMap.type = THREE.PCFSoftShadowMap;
+        // If the GPU drops the context (driver reset, memory pressure), fall back to the illustration.
+        gl.domElement.addEventListener("webglcontextlost", (event) => {
+          event.preventDefault();
+          onContextLost?.();
+        });
       }}
       aria-hidden
     >
@@ -612,16 +739,18 @@ export default function BurgerScene(props: SceneProps & { active: boolean }) {
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-camera-left={-3}
-        shadow-camera-right={3}
-        shadow-camera-top={3}
-        shadow-camera-bottom={-3}
+        shadow-camera-left={-2.4}
+        shadow-camera-right={2.4}
+        shadow-camera-top={2.4}
+        shadow-camera-bottom={-2.4}
         shadow-bias={-0.0006}
         shadow-normalBias={0.02}
       />
       <directionalLight position={[-4, 2.5, -3]} intensity={0.9} color="#fff1dc" />
       <Burger {...rest} />
-      <Crumbs animate={rest.animate} />
+      {rest.animate && <Crumbs animate />}
     </Canvas>
   );
 }
+
+export default memo(BurgerScene);

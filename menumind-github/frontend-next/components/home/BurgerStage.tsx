@@ -3,7 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowDown, Info, Layers, MousePointerClick, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ContourLines } from "@/components/art/ContourLines";
 import { Chili, LeafSprig, StarAnise } from "@/components/art/Sketches";
@@ -17,12 +17,24 @@ type Mode = "pending" | "3d" | "illustration";
 
 function chooseMode(): Mode {
   try {
-    const canvas = document.createElement("canvas");
-    const webgl = Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
     // Phones and touch tablets get the lightweight illustration instead of real-time 3D.
     const small = window.matchMedia("(max-width: 767px)").matches;
     const touchOnly = window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(pointer: fine)").matches;
-    return webgl && !small && !touchOnly ? "3d" : "illustration";
+    // So do low-end machines (few cores / little memory) and users who asked browsers to save data.
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
+    const lowEnd = (nav.hardwareConcurrency ?? 8) <= 2 || (nav.deviceMemory ?? 8) <= 2 || nav.connection?.saveData === true;
+    if (small || touchOnly || lowEnd) return "illustration";
+
+    const canvas = document.createElement("canvas");
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return "illustration";
+    // Software renderers (no GPU) can't hold a smooth frame rate.
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    const software = /swiftshader|llvmpipe|software/i.test(renderer) && !/[?&]force3d\b/.test(window.location.search);
+    // Release the probe context right away; browsers cap how many can be alive.
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return software ? "illustration" : "3d";
   } catch {
     return "illustration";
   }
@@ -60,10 +72,12 @@ export function BurgerStage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [selected, wholeOpen]);
 
-  const select = (id: BurgerLayerId) => {
+  // Stable callbacks so hovering (which re-renders this stage) never re-renders the 3D scene.
+  const select = useCallback((id: BurgerLayerId) => {
     setWholeOpen(false);
     setSelected(id);
-  };
+  }, []);
+  const onContextLost = useCallback(() => setMode("illustration"), []);
   const selectedLayer = BURGER_LAYERS.find((l) => l.id === selected) ?? null;
 
   return (
@@ -84,6 +98,7 @@ export function BurgerStage() {
               overlay={overlay}
               animate={!reduceMotion}
               active={visible}
+              onContextLost={onContextLost}
             />
           </div>
           <svg aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
@@ -110,10 +125,14 @@ export function BurgerStage() {
                 else overlay.current.labels.delete(layer.id);
               }}
               aria-hidden
-              className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-full bg-[#fbf7f0]/95 px-3 py-1 font-display text-lg italic text-[#29221d] shadow-[0_10px_24px_-12px_rgba(80,48,28,0.45)] transition-opacity duration-200"
+              className="pointer-events-none absolute left-0 top-0 whitespace-nowrap rounded-2xl bg-[#fbf7f0]/95 px-3.5 py-1.5 text-[#29221d] shadow-[0_0_0_1px_rgba(185,97,67,0.14),0_12px_28px_-12px_rgba(80,48,28,0.5)] backdrop-blur-sm transition-opacity duration-200"
               style={{ opacity: hovered === layer.id ? 1 : 0 }}
             >
-              {layer.name}
+              <span className="flex items-center gap-2 font-display text-lg italic leading-tight">
+                <span className="size-2 rounded-full" style={{ background: layer.swatch }} />
+                {layer.name}
+              </span>
+              <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a4e33]">Click for details</span>
             </span>
           ))}
         </>

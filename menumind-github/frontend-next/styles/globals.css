@@ -50,6 +50,8 @@
 
   body {
     min-height: 100svh;
+    /* Decorative art may bleed past the edge; never let it cause sideways scrolling. */
+    overflow-x: clip;
     background-color: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -334,5 +336,38 @@ html.lenis body {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Hero polish ---------- */
+
+/* Scroll cue: a gold bead travelling down a hairline. */
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); opacity: 0; }
+  25% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(260%); opacity: 0; }
+}
+.scroll-cue-bead {
+  animation: scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+/* QR buttons: a scan line sweeps the icon on hover / focus. */
+@keyframes qr-scan {
+  0% { transform: translateY(-2px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(16px); opacity: 0; }
+}
+.group:hover .qr-scan-line,
+.group:focus-visible .qr-scan-line {
+  animation: qr-scan 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-bead,
+  .group:hover .qr-scan-line,
+  .group:focus-visible .qr-scan-line {
+    animation: none;
   }
 }

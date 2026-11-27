@@ -83,7 +83,7 @@ export function FoodIntelligence({ dishes }: { dishes: Dish[] }) {
           {dish.restaurant_name} · {dish.category}
         </p>
 
-        <div role="tablist" aria-label="Dish details" className="mt-10 flex gap-6 border-b border-line">
+        <div role="tablist" aria-label="Dish details" className="mt-10 flex gap-5 border-b border-line xl:gap-6">
           {TABS.map((t, i) => (
             <button
               key={t}
@@ -98,7 +98,7 @@ export function FoodIntelligence({ dishes }: { dishes: Dish[] }) {
               onClick={() => setTab(t)}
               onKeyDown={(e) => onTabKey(e, i)}
               className={cn(
-                "relative -mb-px pb-3 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors",
+                "relative -mb-px whitespace-nowrap pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors xl:tracking-[0.2em]",
                 tab === t ? "text-ink" : "text-ink-faint hover:text-ink",
               )}
             >

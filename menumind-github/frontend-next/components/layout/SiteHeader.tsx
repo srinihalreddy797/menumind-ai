@@ -1,13 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, QrCode, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -16,12 +18,46 @@ const LINKS = [
   { href: "/#restaurants", label: "Restaurants" },
 ];
 
+/** Which home-page section is currently under the reading line (null when none / not on home). */
+function useActiveSection(enabled: boolean) {
+  const [active, setActive] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled) return setActive(null);
+    const ids = LINKS.map((l) => l.href.split("#")[1]);
+    const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+    const visible = new Set<string>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) (e.isIntersecting ? visible.add(e.target.id) : visible.delete(e.target.id));
+        setActive(ids.find((id) => visible.has(id)) ?? null);
+      },
+      { rootMargin: "-40% 0px -55% 0px" },
+    );
+    sections.forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, [enabled]);
+  return active;
+}
+
 export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const active = useActiveSection(usePathname() === "/");
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      // Tuck the bar away while reading down; bring it back on any upward scroll.
+      if (Math.abs(y - lastY) > 6) {
+        const focusInside = headerRef.current?.contains(document.activeElement);
+        setHidden(y > lastY && y > 520 && !focusInside);
+        lastY = y;
+      }
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -35,7 +71,14 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
+    <header
+      ref={headerRef}
+      onFocus={() => setHidden(false)}
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+        hidden && !open && "-translate-y-full",
+      )}
+    >
       <div
         className={cn(
           "transition-[background-color,backdrop-filter,box-shadow] duration-500",
@@ -47,21 +90,35 @@ export function SiteHeader() {
             <Logo />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            {LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="rounded-full px-4 py-2 text-sm text-ink-muted transition-colors hover:text-ink"
-              >
-                {link.label}
-              </Link>
-            ))}
+          <nav aria-label="Primary" className="hidden items-center md:flex lg:gap-1">
+            {LINKS.map((link) => {
+              const current = active === link.href.split("#")[1];
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={current ? "location" : undefined}
+                  className={cn(
+                    "group relative whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors duration-300 lg:px-4",
+                    current ? "text-ink" : "text-ink-muted hover:text-ink",
+                  )}
+                >
+                  {link.label}
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "absolute inset-x-3 bottom-0.5 h-px origin-center rounded-full transition-[transform,background-color] duration-300 ease-out lg:inset-x-4",
+                      current ? "scale-x-100 bg-gold" : "scale-x-0 bg-ink/40 group-hover:scale-x-100 group-focus-visible:scale-x-100",
+                    )}
+                  />
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2">
-            <ButtonLink href="/scan" size="sm" className="hidden sm:inline-flex">
-              <QrCode className="size-4" aria-hidden />
+            <ButtonLink href="/scan" size="sm" className="group hidden whitespace-nowrap sm:inline-flex">
+              <ScanQrIcon />
               Scan table QR
             </ButtonLink>
             <button
@@ -94,13 +151,14 @@ export function SiteHeader() {
                     key={link.href}
                     href={link.href}
                     onClick={() => setOpen(false)}
-                    className="rounded-xl px-3 py-3 font-display text-2xl text-ink transition-colors hover:bg-ink/5"
+                    aria-current={active === link.href.split("#")[1] ? "location" : undefined}
+                    className="rounded-xl px-3 py-3 font-display text-2xl text-ink transition-colors hover:bg-ink/5 aria-[current]:text-gold"
                   >
                     {link.label}
                   </Link>
                 ))}
-                <ButtonLink href="/scan" className="mt-3" onClick={() => setOpen(false)}>
-                  <QrCode className="size-4" aria-hidden />
+                <ButtonLink href="/scan" className="group mt-3" onClick={() => setOpen(false)}>
+                  <ScanQrIcon />
                   Scan table QR
                 </ButtonLink>
               </Container>

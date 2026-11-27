@@ -1,4 +1,4 @@
-import { ArrowDown, AudioLines, Flame, QrCode, Wheat } from "lucide-react";
+import { ArrowDown, AudioLines, Flame, Wheat } from "lucide-react";
 import Link from "next/link";
 import { BurgerStage } from "@/components/home/BurgerStage";
 import { Magnetic } from "@/components/motion/Magnetic";
@@ -6,6 +6,7 @@ import { LineReveal } from "@/components/motion/LineReveal";
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
 
 /** Fine paper fibre texture (SVG noise, no image request). */
 const PAPER =
@@ -34,7 +35,8 @@ export function HomeHero() {
             <p className="eyebrow !text-[#8a4e33]">MenuMind AI · your dining companion</p>
           </Reveal>
 
-          <h1 className="mt-6 font-display text-[3.15rem] font-medium leading-[0.95] tracking-[-0.02em] text-ink sm:text-7xl lg:text-[5.6rem]">
+          {/* Fluid size (no jumps between breakpoints); each line stays on one line at every width. */}
+          <h1 className="mt-6 font-display text-[clamp(3rem,1.9rem+4.6vw,5.6rem)] font-medium leading-[0.97] tracking-[-0.02em] text-ink [&_.line-rise]:whitespace-nowrap">
             <LineReveal
               delay={0.05}
               lines={[
@@ -59,14 +61,14 @@ export function HomeHero() {
 
           <Reveal trigger="load" delay={0.55} className="mt-10 flex flex-wrap items-center gap-4">
             <Magnetic>
-              <Link href="#restaurants" className={buttonStyles({ size: "lg" })}>
+              <Link href="#restaurants" className={buttonStyles({ size: "lg", className: "group" })}>
                 Explore restaurants
-                <ArrowDown className="size-4" aria-hidden />
+                <ArrowDown className="size-4 transition-transform duration-300 ease-out group-hover:translate-y-0.5 group-focus-visible:translate-y-0.5" aria-hidden />
               </Link>
             </Magnetic>
             <Magnetic>
-              <Link href="/scan" className={buttonStyles({ size: "lg", variant: "secondary" })}>
-                <QrCode className="size-4" aria-hidden />
+              <Link href="/scan" className={buttonStyles({ size: "lg", variant: "secondary", className: "group" })}>
+                <ScanQrIcon />
                 Scan table QR
               </Link>
             </Magnetic>
@@ -88,6 +90,18 @@ export function HomeHero() {
           <BurgerStage />
         </Reveal>
       </Container>
+
+      {/* Quiet scroll cue (desktop, where the hero fills the screen) */}
+      <a
+        href="#intelligence"
+        className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a4e33] transition-colors hover:text-ink lg:flex"
+      >
+        <span>Scroll</span>
+        <span aria-hidden className="relative h-10 w-px overflow-hidden bg-[#8a4e33]/25">
+          <span className="scroll-cue-bead absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent to-[#b96143]" />
+        </span>
+        <span className="sr-only">to the next section</span>
+      </a>
     </section>
   );
 }
