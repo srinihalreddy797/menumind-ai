@@ -9,12 +9,12 @@
 export type Photo = { src: string; alt: string };
 
 const DISH_PHOTOS: Array<{ match: RegExp; photo: Photo }> = [
-  { match: /biryani/i, photo: { src: "/images/food/chicken-biryani.jpg", alt: "A bowl of chicken biryani with fried onions and mint" } },
-  { match: /paneer.*tikka|tikka.*paneer/i, photo: { src: "/images/food/paneer-tikka.jpg", alt: "Paneer tikka with peppers and onion rings" } },
-  { match: /dosa/i, photo: { src: "/images/food/masala-dosa.jpg", alt: "A crisp masala dosa with chutneys and sambar" } },
-  { match: /lime|lemonade/i, photo: { src: "/images/food/fresh-lime-juice.jpg", alt: "A tall glass of fresh lime juice" } },
+  { match: /biryani/i, photo: { src: "/images/food/chicken-biryani.jpg", alt: "Chicken biryani on a white plate with mint and cucumber" } },
+  { match: /paneer.*tikka|tikka.*paneer/i, photo: { src: "/images/food/paneer-tikka.jpg", alt: "Grilled tikka skewers hanging on a wooden rack" } },
+  { match: /dosa/i, photo: { src: "/images/food/masala-dosa.jpg", alt: "A crisp dosa with chutneys on a banana leaf" } },
+  { match: /lime|lemonade/i, photo: { src: "/images/food/fresh-lime-juice.jpg", alt: "A glass of fresh lime and mint juice" } },
   { match: /noodle/i, photo: { src: "/images/food/veg-hakka-noodles.jpg", alt: "A bowl of stir-fried vegetable noodles" } },
-  { match: /fish/i, photo: { src: "/images/food/grilled-fish.jpg", alt: "Grilled fish with lemon slices and herbs" } },
+  { match: /fish/i, photo: { src: "/images/food/grilled-fish.jpg", alt: "Whole roasted fish with lemon slices and grilled vegetables" } },
 ];
 
 const RESTAURANT_PHOTOS: Photo[] = [
@@ -38,3 +38,10 @@ export function restaurantPhoto(index: number): Photo {
 }
 
 export const ILLUSTRATIVE_CAPTION = "Illustrative photo";
+
+/** Shared editorial grade so photos from different photographers read as one set. */
+export const PHOTO_GRADE = "[filter:saturate(0.9)_contrast(1.04)_sepia(0.06)]";
+
+/** Quiet corner caption; always shown with illustrative photos. */
+export const CAPTION_CLASS =
+  "absolute bottom-3 left-3 rounded-full bg-black/30 px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-white/90 backdrop-blur-sm";

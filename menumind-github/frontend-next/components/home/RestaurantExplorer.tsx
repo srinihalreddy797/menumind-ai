@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonStyles } from "@/components/ui/Button";
 import type { HomeRestaurant } from "@/lib/data/home";
-import { ILLUSTRATIVE_CAPTION, restaurantPhoto } from "@/lib/imagery";
+import { CAPTION_CLASS, ILLUSTRATIVE_CAPTION, PHOTO_GRADE, restaurantPhoto } from "@/lib/imagery";
 import { describeSpiceRange } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
 import { cn, formatPrice } from "@/lib/utils";
@@ -31,11 +31,9 @@ export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestauran
                   alt={photo.alt}
                   fill
                   sizes="(min-width: 1024px) 58vw, 100vw"
-                  className="object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                  className={`object-cover ${PHOTO_GRADE} transition-transform duration-[1.4s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]`}
                 />
-                <span className="absolute right-4 top-4 rounded-full bg-white/85 px-2.5 py-1 text-[10px] text-ink-muted backdrop-blur">
-                  {ILLUSTRATIVE_CAPTION}
-                </span>
+                <span className={CAPTION_CLASS}>{ILLUSTRATIVE_CAPTION}</span>
               </Link>
             </Reveal>
 

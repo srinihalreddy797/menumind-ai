@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 import { DishArt } from "@/components/menu/DishArt";
-import { dishPhoto, ILLUSTRATIVE_CAPTION } from "@/lib/imagery";
+import { CAPTION_CLASS, dishPhoto, ILLUSTRATIVE_CAPTION, PHOTO_GRADE } from "@/lib/imagery";
 import { cn } from "@/lib/utils";
 
 /** A dish's illustrative photo (always captioned as such), or typographic art when none fits. */
@@ -27,11 +27,9 @@ export function DishVisual({
 
   return (
     <div className={cn("relative overflow-hidden bg-surface-2", className)}>
-      <Image src={photo.src} alt={photo.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", imageClassName)} />
+      <Image src={photo.src} alt={photo.alt} fill sizes={sizes} priority={priority} className={cn("object-cover", PHOTO_GRADE, imageClassName)} />
       {caption && (
-        <span className="absolute right-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-medium tracking-wide text-ink-muted backdrop-blur">
-          {ILLUSTRATIVE_CAPTION}
-        </span>
+        <span className={CAPTION_CLASS}>{ILLUSTRATIVE_CAPTION}</span>
       )}
     </div>
   );
