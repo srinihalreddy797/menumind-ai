@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-label="Coastal Wok chicken biryani">
+  <rect width="900" height="620" fill="#e8f4f3"/>
+  <rect x="60" y="60" width="780" height="500" rx="8" fill="#fbfffb" stroke="#4f9a91" stroke-width="8"/>
+  <ellipse cx="450" cy="335" rx="280" ry="135" fill="#c96f2d"/>
+  <ellipse cx="450" cy="300" rx="250" ry="110" fill="#efb44b"/>
+  <path d="M220 305c120-92 360-95 470-6-65 85-395 92-470 6z" fill="#ffe5a6"/>
+  <circle cx="350" cy="320" r="44" fill="#73351f"/>
+  <circle cx="575" cy="326" r="40" fill="#73351f"/>
+  <path d="M280 275c98 45 230 42 335 5" fill="none" stroke="#2d8067" stroke-width="20" stroke-linecap="round"/>
+  <g fill="#b33124">
+    <circle cx="390" cy="250" r="9"/>
+    <circle cx="520" cy="255" r="8"/>
+    <circle cx="615" cy="292" r="8"/>
+  </g>
+  <text x="450" y="520" text-anchor="middle" fill="#21665f" font-family="Arial, sans-serif" font-size="44" font-weight="700">Coastal Wok</text>
+</svg>

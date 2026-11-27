@@ -1,0 +1,18 @@
+# Secrets: set GEMINI_API_KEY etc. as host secrets, never bake them into an image.
+.env
+.env.*
+!.env.example
+
+# Local state and caches (rebuilt at runtime)
+chroma_store/*
+data/orders.json
+data/.orders-*.json
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+.venv/
+venv/
+
+# Not needed in production
+tests/
+requirements-dev.txt

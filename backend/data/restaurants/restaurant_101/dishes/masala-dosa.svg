@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-label="Spice Junction masala dosa">
+  <rect width="900" height="620" fill="#f6f3e7"/>
+  <rect x="70" y="80" width="760" height="460" rx="8" fill="#fffdf8" stroke="#d4ba78" stroke-width="8"/>
+  <path d="M190 375c110-125 420-160 540-70-80 125-390 150-540 70z" fill="#ddb04d"/>
+  <path d="M260 348c95-70 300-90 405-45-90 46-280 65-405 45z" fill="#f0cc75"/>
+  <circle cx="330" cy="410" r="46" fill="#d17a2f"/>
+  <circle cx="450" cy="420" r="34" fill="#e8d850"/>
+  <circle cx="560" cy="405" r="38" fill="#6c9f51"/>
+  <text x="450" y="520" text-anchor="middle" fill="#67481f" font-family="Arial, sans-serif" font-size="44" font-weight="700">Spice Junction</text>
+</svg>

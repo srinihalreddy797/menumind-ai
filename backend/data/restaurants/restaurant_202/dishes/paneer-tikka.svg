@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-label="Coastal Wok paneer tikka">
+  <rect width="900" height="620" fill="#e9f4f0"/>
+  <rect x="80" y="80" width="740" height="460" rx="8" fill="#fffdf9" stroke="#4f9a91" stroke-width="8"/>
+  <g transform="translate(170 250)">
+    <rect x="0" y="-5" width="130" height="105" rx="8" fill="#eed06c"/>
+    <rect x="170" y="0" width="130" height="105" rx="8" fill="#eed06c"/>
+    <rect x="340" y="-5" width="130" height="105" rx="8" fill="#eed06c"/>
+    <rect x="510" y="0" width="130" height="105" rx="8" fill="#eed06c"/>
+    <path d="M-30 55h700" stroke="#5d3b26" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="150" cy="45" r="28" fill="#246d4f"/>
+    <circle cx="320" cy="43" r="28" fill="#a43a2f"/>
+    <circle cx="490" cy="45" r="28" fill="#246d4f"/>
+  </g>
+  <text x="450" y="520" text-anchor="middle" fill="#21665f" font-family="Arial, sans-serif" font-size="44" font-weight="700">Coastal Wok</text>
+</svg>

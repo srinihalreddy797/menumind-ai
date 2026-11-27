@@ -1,0 +1,30 @@
+# Secrets: every .env file except the documented examples
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Next.js
+node_modules/
+dist/
+.vite/
+.next/
+*.tsbuildinfo
+.vercel
+
+# Runtime data (rebuilt or customer data)
+backend/chroma_store/*
+!backend/chroma_store/.gitkeep
+backend/data/orders.json
+backend/data/.orders-*.json
+
+# Logs
+*.log

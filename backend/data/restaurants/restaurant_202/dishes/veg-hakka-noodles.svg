@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-label="Coastal Wok veg hakka noodles">
+  <rect width="900" height="620" fill="#edf2f7"/>
+  <rect x="80" y="80" width="740" height="460" rx="8" fill="#fffefa" stroke="#557f9d" stroke-width="8"/>
+  <ellipse cx="450" cy="335" rx="265" ry="128" fill="#e8b968"/>
+  <path d="M235 320c110-48 270 60 430-8" fill="none" stroke="#f5d37a" stroke-width="30" stroke-linecap="round"/>
+  <path d="M250 360c120-55 260 50 405-5" fill="none" stroke="#f5d37a" stroke-width="28" stroke-linecap="round"/>
+  <g fill="#3b8f49">
+    <rect x="340" y="260" width="75" height="18" rx="8" transform="rotate(25 340 260)"/>
+    <rect x="520" y="315" width="75" height="18" rx="8" transform="rotate(-18 520 315)"/>
+  </g>
+  <g fill="#d04e2f">
+    <rect x="455" y="250" width="82" height="16" rx="8" transform="rotate(10 455 250)"/>
+    <rect x="310" y="370" width="82" height="16" rx="8" transform="rotate(-12 310 370)"/>
+  </g>
+  <text x="450" y="520" text-anchor="middle" fill="#245d7f" font-family="Arial, sans-serif" font-size="44" font-weight="700">Coastal Wok</text>
+</svg>

@@ -1,0 +1,51 @@
+import { Camera } from "lucide-react";
+import type { Metadata } from "next";
+
+import { ButtonLink } from "@/components/ui/Button";
+import { restaurantHref } from "@/lib/navigation";
+
+import { MenuBrowser } from "@/components/menu/MenuBrowser";
+import { Container } from "@/components/ui/Container";
+import { getRestaurantMenu } from "@/lib/data/restaurants";
+import { filtersFromParams } from "@/lib/menuFilters";
+
+export const metadata: Metadata = { title: "Menu" };
+
+export default async function MenuPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ restaurantId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ restaurantId }, query] = await Promise.all([params, searchParams]);
+  const menu = await getRestaurantMenu(restaurantId);
+
+  return (
+    <main id="main" className="relative">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[28rem] w-[56rem] -translate-x-1/2 rounded-full bg-wine/20 blur-[140px]"
+      />
+      <Container className="pb-20 pt-12 sm:pt-16">
+        <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">The menu</p>
+            <h1 className="mt-3 font-display text-5xl font-medium leading-none tracking-tight text-ink sm:text-6xl">
+              {menu.restaurant_name}
+            </h1>
+          </div>
+          <ButtonLink href={restaurantHref(menu.restaurant_id, "/identify")} variant="secondary" className="self-start sm:self-auto">
+            <Camera className="size-4" aria-hidden />
+            Identify a dish by photo
+          </ButtonLink>
+        </div>
+        <MenuBrowser
+          items={menu.items}
+          restaurantId={menu.restaurant_id}
+          initialFilters={filtersFromParams(query)}
+        />
+      </Container>
+    </main>
+  );
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620" role="img" aria-label="Spice Junction chicken biryani">
+  <rect width="900" height="620" fill="#f8efe2"/>
+  <rect x="60" y="60" width="780" height="500" rx="8" fill="#fffaf2" stroke="#d9b884" stroke-width="8"/>
+  <ellipse cx="450" cy="335" rx="280" ry="135" fill="#d99030"/>
+  <ellipse cx="450" cy="300" rx="250" ry="110" fill="#f1c36d"/>
+  <path d="M230 300c95-70 330-75 455 0-42 84-395 91-455 0z" fill="#fff1bb"/>
+  <circle cx="330" cy="325" r="42" fill="#8f3f22"/>
+  <circle cx="548" cy="318" r="46" fill="#8f3f22"/>
+  <path d="M260 275c90 24 243 31 380-4" fill="none" stroke="#b65325" stroke-width="22" stroke-linecap="round"/>
+  <g fill="#26764a">
+    <circle cx="365" cy="260" r="10"/>
+    <circle cx="502" cy="250" r="9"/>
+    <circle cx="584" cy="286" r="8"/>
+  </g>
+  <text x="450" y="520" text-anchor="middle" fill="#5d331c" font-family="Arial, sans-serif" font-size="44" font-weight="700">Spice Junction</text>
+</svg>
