@@ -26,8 +26,6 @@ export function SmoothScroll() {
       ]);
       const lenis = new Lenis({ duration: 1.15, smoothWheel: true, anchors: { offset: 0 } });
       lenis.on("scroll", ScrollTrigger.update);
-      // Lets in-page journey buttons scroll the same way anchor links do.
-      (window as Window & { __lenis?: unknown }).__lenis = lenis;
       const raf = (time: number) => {
         lenis.raf(time);
         frame = requestAnimationFrame(raf);
@@ -35,7 +33,6 @@ export function SmoothScroll() {
       frame = requestAnimationFrame(raf);
       destroy = () => {
         cancelAnimationFrame(frame);
-        delete (window as Window & { __lenis?: unknown }).__lenis;
         lenis.destroy();
       };
     })();

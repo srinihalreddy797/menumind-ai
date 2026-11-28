@@ -186,3 +186,17 @@ export function AskSketch(props: SketchProps) {
     </Sketch>
   );
 }
+
+/** Little restaurant front with a scalloped awning, for "identify the restaurant". */
+export function StorefrontSketch(props: SketchProps) {
+  return (
+    <Sketch {...props}>
+      <path d="M18 44 L26 24 H94 L102 44" />
+      <path d="M18 44 C18 52 34 52 34 44 C34 52 50 52 50 44 C50 52 66 52 66 44 C66 52 82 52 82 44 C82 52 98 52 98 44 C98 50 102 50 102 44" />
+      <path d="M24 52 V102 H96 V52" />
+      <path d="M36 102 V70 H56 V102" strokeWidth={0.9} />
+      <rect x={66} y={64} width={20} height={16} rx={2} strokeWidth={0.9} />
+      <path d="M44 34 H76" strokeWidth={0.8} />
+    </Sketch>
+  );
+}

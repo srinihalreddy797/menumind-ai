@@ -12,12 +12,11 @@ import { Container } from "@/components/ui/Container";
 import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
 import { cn } from "@/lib/utils";
 
-// In the order a guest uses MenuMind.
+// Same order as the page.
 const LINKS = [
-  { href: "/#restaurants", label: "Restaurants" },
-  { href: "/#menu", label: "Menu" },
-  { href: "/#assistant", label: "Assistant" },
   { href: "/#how-it-works", label: "How it works" },
+  { href: "/#restaurants", label: "Restaurants" },
+  { href: "/#assistant", label: "Assistant" },
 ];
 
 /** Which home-page section is currently under the reading line (null when none / not on home). */

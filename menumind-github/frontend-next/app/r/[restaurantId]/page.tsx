@@ -1,37 +1,39 @@
-import { ArrowRight, Camera, MessageCircle, Mic, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Camera, MessageCircle } from "lucide-react";
 import Link from "next/link";
 
-import { DietMarker } from "@/components/menu/DietMarker";
-import { SpiceMeter } from "@/components/menu/SpiceMeter";
+import { ContourLines } from "@/components/art/ContourLines";
+import { Chili, LemonSlice } from "@/components/art/Sketches";
+import { DishGallery } from "@/components/home/DishGallery";
+import { FoodIntelligence } from "@/components/home/FoodIntelligence";
+import { SectionIntro } from "@/components/home/SectionIntro";
+import { LiveAsk } from "@/components/landing/LiveAsk";
 import { Reveal } from "@/components/motion/Reveal";
-import { Badge } from "@/components/ui/Badge";
-import { ButtonLink } from "@/components/ui/Button";
+import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { VoiceOrb } from "@/components/voice/VoiceOrb";
+import { buildSuggestions } from "@/lib/chat/suggestions";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
-import { describeSpiceRange, dietKind, groupByCategory, summarizeMenu } from "@/lib/menu";
+import { describeSpiceRange, summarizeMenu } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
 import { formatPrice } from "@/lib/utils";
 
-export default async function RestaurantOverviewPage({
-  params,
-}: {
-  params: Promise<{ restaurantId: string }>;
-}) {
+/**
+ * A restaurant's own page, following the guest's journey inside it:
+ * its menu → understand a dish → ask MenuMind (about this menu only).
+ */
+export default async function RestaurantOverviewPage({ params }: { params: Promise<{ restaurantId: string }> }) {
   const { restaurantId } = await params;
   const menu = await getRestaurantMenu(restaurantId);
   const summary = summarizeMenu(menu.items);
-  const groups = groupByCategory(menu.items);
+  const hasDishes = menu.items.length > 0;
+  // The assistant here knows exactly one restaurant; its suggestions come from this menu.
+  const assistant = [
+    { restaurant_id: menu.restaurant_id, restaurant_name: menu.restaurant_name, suggestions: buildSuggestions(menu.items, 5) },
+  ];
 
   const stats = [
     { label: "Dishes", value: String(summary.dishCount) },
     { label: "Vegetarian", value: String(summary.vegCount) },
-    {
-      label: "Price range",
-      value: summary.priceRange
-        ? `${formatPrice(summary.priceRange.min)}–${summary.priceRange.max}`
-        : "—",
-    },
+    { label: "Price range", value: summary.priceRange ? `${formatPrice(summary.priceRange.min)}–${summary.priceRange.max}` : "—" },
     { label: "Heat", value: describeSpiceRange(summary.spiceRange) ?? "—" },
   ];
 
@@ -42,19 +44,18 @@ export default async function RestaurantOverviewPage({
         className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[34rem] w-[60rem] -translate-x-1/2 rounded-full bg-wine/25 blur-[140px]"
       />
 
-      <Container className="pb-12 pt-14 sm:pt-20">
+      {/* Welcome */}
+      <Container className="pb-8 pt-14 sm:pt-20">
         <Reveal trigger="load">
           <p className="eyebrow">Welcome to</p>
           <h1 className="mt-4 text-balance font-display text-5xl font-medium leading-[0.98] tracking-tight text-ink sm:text-7xl">
             {menu.restaurant_name}
           </h1>
-          {summary.categories.length > 0 && (
-            <p className="mt-5 text-ink-muted">{summary.categories.join("  ·  ")}</p>
-          )}
+          {summary.categories.length > 0 && <p className="mt-5 text-ink-muted">{summary.categories.join("  ·  ")}</p>}
         </Reveal>
 
         <Reveal trigger="load" delay={0.08}>
-          <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4">
+          <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 border-y border-line py-8 sm:grid-cols-4">
             {stats.map((stat) => (
               <div key={stat.label}>
                 <dt className="text-xs uppercase tracking-[0.18em] text-ink-faint">{stat.label}</dt>
@@ -63,100 +64,123 @@ export default async function RestaurantOverviewPage({
             ))}
           </dl>
         </Reveal>
+
+        <Reveal trigger="load" delay={0.14} className="mt-8 flex flex-wrap gap-3">
+          <a href="#menu" className={buttonStyles({ className: "group" })}>
+            See the menu
+            <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
+          </a>
+          <a href="#ask" className={buttonStyles({ variant: "secondary" })}>
+            <MessageCircle className="size-4" aria-hidden />
+            Ask MenuMind
+          </a>
+          <Link href={restaurantHref(menu.restaurant_id, "/identify")} className={buttonStyles({ variant: "ghost" })}>
+            <Camera className="size-4" aria-hidden />
+            Identify a dish by photo
+          </Link>
+        </Reveal>
       </Container>
 
-      <Container className="grid gap-6 pb-16 lg:grid-cols-[0.9fr_1.1fr]">
-        <Reveal trigger="load" delay={0.12}>
-          <section
-            aria-labelledby="ask-heading"
-            className="glass relative flex h-full flex-col items-center overflow-hidden rounded-[2rem] px-8 py-10 text-center"
-          >
-            <Badge tone="gold" className="self-center">
-              <Sparkles className="size-3.5" aria-hidden />
-              Your menu assistant
-            </Badge>
-            <VoiceOrb state="idle" size={180} className="mt-4" />
-            <h2 id="ask-heading" className="mt-2 font-display text-3xl text-ink">
-              Ask MenuMind
-            </h2>
-            <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-muted">
-              Ask about ingredients, spice, allergens or what to order. Answers come from{" "}
-              {menu.restaurant_name}&apos;s menu.
-            </p>
-            <ButtonLink href={restaurantHref(menu.restaurant_id, "/chat")} className="mt-7">
-              <MessageCircle className="size-4" aria-hidden />
-              Start a conversation
-            </ButtonLink>
-            <div className="mt-5 flex items-center gap-2 text-xs text-ink-faint">
-              <Mic className="size-3.5" aria-hidden />
-              Tap the microphone in the chat to ask out loud
-            </div>
-            <Link
-              href={restaurantHref(menu.restaurant_id, "/identify")}
-              className="mt-2 flex items-center gap-2 text-xs text-gold underline-offset-4 hover:underline"
+      {/* 01 · The menu */}
+      <section id="menu" aria-label="The menu" className="py-20 sm:py-28">
+        <Container>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <SectionIntro
+              number="01"
+              eyebrow="The menu"
+              title={
+                <>
+                  What&apos;s on <em className="font-normal italic text-gold">the table.</em>
+                </>
+              }
             >
-              <Camera className="size-3.5" aria-hidden />
-              Or identify a dish from a photo
+              Every dish {menu.restaurant_name} serves. Open one for its full story.
+            </SectionIntro>
+            <Link
+              href={restaurantHref(menu.restaurant_id, "/menu")}
+              className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+            >
+              <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
+                Full menu with filters
+              </span>
+              <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
             </Link>
-          </section>
-        </Reveal>
-
-        <Reveal trigger="load" delay={0.18}>
-          <section aria-labelledby="glance-heading" className="surface h-full rounded-[2rem] p-6 sm:p-8">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="glance-heading" className="font-display text-3xl text-ink">
-                Menu at a glance
-              </h2>
-              <Link
-                href={restaurantHref(menu.restaurant_id, "/menu")}
-                className="flex items-center gap-1 text-sm text-gold underline-offset-4 hover:underline"
-              >
-                Full menu
-                <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
-            </div>
-
-            {groups.length === 0 ? (
-              <p className="mt-8 text-sm text-ink-muted">This restaurant hasn&apos;t added any dishes yet.</p>
+          </div>
+          <div className="mt-14 sm:mt-20">
+            {hasDishes ? (
+              <DishGallery dishes={menu.items} />
             ) : (
-              <div className="mt-6 flex flex-col gap-7">
-                {groups.map((group) => (
-                  <div key={group.category}>
-                    <h3 className="eyebrow">{group.category}</h3>
-                    <ul className="mt-2">
-                      {group.dishes.map((dish) => (
-                        <li
-                          key={dish.dish_id}
-                          className="[&:not(:last-child)]:shadow-[0_1px_0_var(--color-line)]"
-                        >
-                          <Link
-                            href={restaurantHref(menu.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
-                            className="-mx-3 flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-ink/[0.03]"
-                          >
-                          <DietMarker kind={dietKind(dish)} />
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-[15px] text-ink">{dish.name}</p>
-                            {dish.description && (
-                              <p className="mt-0.5 line-clamp-1 text-xs text-ink-faint">
-                                {dish.description}
-                              </p>
-                            )}
-                          </div>
-                          <SpiceMeter level={dish.spice_level} className="hidden sm:inline-flex" />
-                          <span className="w-16 shrink-0 text-right font-display text-lg text-gold">
-                            {formatPrice(dish.price)}
-                          </span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
+              <p className="text-ink-muted">This restaurant hasn&apos;t added any dishes yet.</p>
             )}
-          </section>
-        </Reveal>
-      </Container>
+          </div>
+        </Container>
+      </section>
+
+      {/* 02 · Dish intelligence */}
+      {hasDishes && (
+        <section id="dish-intelligence" aria-label="Dish intelligence" className="py-20 sm:py-28">
+          <Container>
+            <SectionIntro
+              number="02"
+              eyebrow="Dish intelligence"
+              title={
+                <>
+                  Read a dish <em className="font-normal italic text-gold">like a chef.</em>
+                </>
+              }
+              className="lg:ml-auto lg:text-right [&>div]:lg:ml-auto [&>p]:lg:justify-end"
+            >
+              Ingredients, spice, allergens, diet and nutrition, straight from this menu. Where it&apos;s silent, MenuMind says
+              so rather than guessing.
+            </SectionIntro>
+            <div className="mt-14 sm:mt-20">
+              <FoodIntelligence dishes={menu.items} />
+            </div>
+          </Container>
+        </section>
+      )}
+
+      {/* 03 · Ask MenuMind */}
+      <section id="ask" aria-label="Ask MenuMind" className="relative py-20 sm:py-28">
+        <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
+          <div className="relative lg:col-span-5">
+            <SectionIntro
+              number="03"
+              eyebrow="Ask MenuMind"
+              title={
+                <>
+                  Ask before <em className="font-normal italic text-gold">you order.</em>
+                </>
+              }
+            >
+              This assistant only knows {menu.restaurant_name}&apos;s menu. Type or tap the orb and speak; follow-up questions
+              remember the conversation.
+            </SectionIntro>
+            <Reveal delay={0.1}>
+              <Link
+                href={restaurantHref(menu.restaurant_id, "/chat")}
+                className="group mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
+              >
+                <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
+                  Open the full conversation
+                </span>
+                <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </Reveal>
+            <LemonSlice className="animate-float-slow absolute -bottom-24 right-6 hidden size-24 text-[#c9a33a]/70 lg:block" />
+          </div>
+
+          <Reveal delay={0.1} className="lg:col-span-7">
+            <div className="relative overflow-hidden rounded-[2.5rem] bg-surface px-5 py-10 shadow-[0_0_0_1px_var(--color-line),0_50px_100px_-60px_rgba(60,40,25,0.45)] sm:px-10 sm:py-12">
+              <ContourLines className="absolute -right-40 -top-40 size-[34rem] text-champagne/70" seed={29} rings={8} draw={false} />
+              <Chili className="animate-float absolute left-6 top-6 size-14 text-accent/80" />
+              <div className="relative">
+                <LiveAsk restaurants={assistant} orbSize={128} />
+              </div>
+            </div>
+          </Reveal>
+        </Container>
+      </section>
     </main>
   );
 }

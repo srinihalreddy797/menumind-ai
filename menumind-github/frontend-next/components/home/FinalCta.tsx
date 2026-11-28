@@ -28,8 +28,15 @@ export function FinalCta() {
       ))}
 
       <Container className="relative text-center">
-        <h2 className="mx-auto font-display text-6xl font-medium leading-[0.95] tracking-[-0.02em] text-ink sm:text-8xl">
-          <LineReveal lines={["Every menu has a story.", <em key="d" className="font-normal italic text-gold">Discover yours.</em>]} />
+        <h2 className="mx-auto max-w-5xl text-balance font-display text-[clamp(2.75rem,1.6rem+4.6vw,6rem)] font-medium leading-[0.98] tracking-[-0.02em] text-ink">
+          <LineReveal
+            lines={[
+              "Your next meal deserves",
+              <em key="d" className="text-shine font-normal italic text-gold">
+                a little more understanding.
+              </em>,
+            ]}
+          />
         </h2>
         <Reveal delay={0.2}>
           <p className="mx-auto mt-8 max-w-md text-pretty text-[17px] leading-relaxed text-ink-muted">

@@ -69,23 +69,13 @@ export function LiveAsk({
   restaurants,
   examples,
   orbSize = 176,
-  restaurantId: controlledId,
-  onRestaurantChange,
-  draft,
 }: {
   restaurants: AssistantRestaurant[];
   /** Questions for the chips and typewriter; defaults to the restaurant's menu-derived suggestions. */
   examples?: string[];
   orbSize?: number;
-  /** When set, the page decides which restaurant is being asked (each keeps its own saved conversation). */
-  restaurantId?: string;
-  onRestaurantChange?: (restaurantId: string) => void;
-  /** A question placed in the input for the guest to send or edit. Never sent automatically. */
-  draft?: { id: number; text: string } | null;
 }) {
-  const [ownId, setOwnId] = useState(restaurants[0]?.restaurant_id ?? "");
-  const restaurantId = controlledId ?? ownId;
-  const setRestaurantId = (id: string) => (onRestaurantChange ? onRestaurantChange(id) : setOwnId(id));
+  const [restaurantId, setRestaurantId] = useState(restaurants[0]?.restaurant_id ?? "");
   const restaurant = restaurants.find((r) => r.restaurant_id === restaurantId);
   const chat = useChat(restaurantId);
   const voice = useVoiceAssistant(chat);
@@ -95,19 +85,6 @@ export function LiveAsk({
   const inputRef = useRef<HTMLInputElement>(null);
   const answerRef = useRef<HTMLDivElement>(null);
   const userAskedRef = useRef(false);
-
-  // Switching restaurant from elsewhere on the page stops any voice turn meant for the old one.
-  useEffect(() => {
-    voice.cancel();
-  }, [restaurantId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // A hand-off from another section (e.g. "Ask MenuMind about this dish") fills the box.
-  useEffect(() => {
-    if (!draft) return;
-    setValue(draft.text);
-    const timer = setTimeout(() => inputRef.current?.focus({ preventScroll: true }), 700);
-    return () => clearTimeout(timer);
-  }, [draft]);
 
   // Smaller orb on phones so the question box stays in the first screen.
   useEffect(() => {
@@ -232,7 +209,10 @@ export function LiveAsk({
 
       {/* Restaurant + suggestions */}
       <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-2">
-        {restaurants.length > 0 && (
+        {restaurants.length === 1 && restaurant && (
+          <span className="rounded-full bg-wine/40 px-4 py-2 text-xs text-gold-soft">Asking {restaurant.restaurant_name}</span>
+        )}
+        {restaurants.length > 1 && (
           <label className="relative flex items-center rounded-full bg-wine/40 text-xs text-gold-soft">
             <span className="sr-only">Restaurant to ask</span>
             <select

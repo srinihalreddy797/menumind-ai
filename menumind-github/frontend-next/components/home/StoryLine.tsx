@@ -2,20 +2,16 @@
 
 import { useEffect, useRef, type ComponentType, type SVGProps } from "react";
 
-import { AskSketch, BowlSketch, LensSketch, QrSketch } from "@/components/art/Sketches";
+import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
 const STAGES: Stage[] = [
-  {
-    n: "01",
-    title: "Choose a restaurant",
-    text: "Scan the QR code on your table, or pick the restaurant here. Its own menu opens, with nothing to install.",
-    Icon: QrSketch,
-  },
-  { n: "02", title: "Explore its menu", text: "Browse that restaurant's dishes, filtered by what you eat, what you avoid and how much heat you like.", Icon: BowlSketch },
-  { n: "03", title: "Understand every dish", text: "Ingredients, spice, allergens, diet and calories, exactly as the menu lists them. Gaps are shown, never guessed.", Icon: LensSketch },
-  { n: "04", title: "Ask MenuMind before ordering", text: "Type or speak a question. MenuMind answers from that menu, then you order with confidence.", Icon: AskSketch },
+  { n: "01", title: "Scan the table QR", text: "Point your camera at the code on your table. Nothing to install.", Icon: QrSketch },
+  { n: "02", title: "Identify the restaurant", text: "The code tells MenuMind which restaurant you're in and opens its own page. Or pick it from the list.", Icon: StorefrontSketch },
+  { n: "03", title: "Explore its menu", text: "Browse its dishes, filtered by what you eat, what you avoid and how much heat you like.", Icon: BowlSketch },
+  { n: "04", title: "Understand dishes", text: "Ingredients, spice, allergens and calories, exactly as the menu lists them. Gaps are shown, never guessed.", Icon: LensSketch },
+  { n: "05", title: "Ask MenuMind", text: "Type or speak a question. Answers come from that menu, so you order with confidence.", Icon: AskSketch },
 ];
 
 /**
@@ -23,16 +19,17 @@ const STAGES: Stage[] = [
  * stage text sits in the outer columns, so the line never crosses copy.
  */
 const NODES = [
-  { x: 36, y: 12 },
-  { x: 64, y: 38 },
-  { x: 36, y: 64 },
-  { x: 64, y: 90 },
+  { x: 36, y: 9 },
+  { x: 64, y: 29 },
+  { x: 36, y: 49 },
+  { x: 64, y: 69 },
+  { x: 36, y: 89 },
 ];
 
-// viewBox 0 0 1000 1000
+// viewBox 0 0 1000 1000, passing through each node
 const PATH =
-  "M500 0 C500 50 360 60 360 120 C360 240 640 260 640 380 C640 500 360 520 360 640 " +
-  "C360 760 640 780 640 900 C640 950 600 980 560 1000";
+  "M500 0 C500 40 360 40 360 90 C360 190 640 190 640 290 C640 390 360 390 360 490 " +
+  "C360 590 640 590 640 690 C640 790 360 790 360 890 C360 950 420 980 470 1000";
 
 export function StoryLine() {
   const section = useRef<HTMLDivElement>(null);
@@ -74,7 +71,7 @@ export function StoryLine() {
   return (
     <>
       {/* Desktop: a drawn path wanders through the four stages */}
-      <div ref={section} className="relative hidden h-[1250px] lg:block">
+      <div ref={section} className="relative hidden h-[1500px] lg:block">
         <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
           <path d={PATH} fill="none" stroke="var(--color-champagne)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 6" />
           <path

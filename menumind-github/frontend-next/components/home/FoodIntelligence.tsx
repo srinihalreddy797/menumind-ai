@@ -1,18 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, Info, MessageCircle, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, Info, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { Cardamom, Garlic, LeafSprig } from "@/components/art/Sketches";
-import { useActiveRestaurant, useJourney } from "@/components/home/journey/Journey";
-import { RestaurantSwitch } from "@/components/home/MenuDiscovery";
 import { DietMarker } from "@/components/menu/DietMarker";
 import { DishVisual } from "@/components/menu/DishVisual";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { dietKind, SPICE_LABEL, spiceBand } from "@/lib/menu";
-import type { HomeRestaurant } from "@/lib/data/home";
 import { restaurantHref } from "@/lib/navigation";
 import type { Dish } from "@/lib/types";
 import { cn, formatPrice } from "@/lib/utils";
@@ -20,18 +17,13 @@ import { cn, formatPrice } from "@/lib/utils";
 const TABS = ["Overview", "Ingredients", "Allergens", "Nutrition"] as const;
 type Tab = (typeof TABS)[number];
 
-/** Step 3: everything the menu says about the chosen dish, from the chosen restaurant. */
-export function FoodIntelligence({ restaurants }: { restaurants: HomeRestaurant[] }) {
-  const journey = useJourney();
-  const restaurant = useActiveRestaurant(restaurants);
+export function FoodIntelligence({ dishes }: { dishes: Dish[] }) {
+  const [index, setIndex] = useState(0);
   const [tab, setTab] = useState<Tab>("Overview");
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const baseId = useId();
-  const dishes = restaurant?.items ?? [];
-  const chosen = journey.dish?.restaurantId === restaurant?.restaurant_id ? journey.dish?.dishId : null;
-  const dish = dishes.find((d) => d.dish_id === chosen) ?? dishes[0];
-  if (!restaurant || !dish) return null;
-  const pick = (d: Dish) => journey.chooseDish({ restaurantId: d.restaurant_id, dishId: d.dish_id, name: d.name });
+  const dish = dishes[index];
+  if (!dish) return null;
 
   function onTabKey(event: KeyboardEvent<HTMLButtonElement>, i: number) {
     const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
@@ -69,23 +61,16 @@ export function FoodIntelligence({ restaurants }: { restaurants: HomeRestaurant[
 
       {/* Intelligence side */}
       <div className="min-w-0 lg:col-span-5 lg:col-start-8 lg:pt-10">
-        <RestaurantSwitch
-          restaurants={restaurants}
-          activeId={restaurant.restaurant_id}
-          onChoose={(id) => journey.chooseRestaurant(id)}
-          label="Reading"
-          className="mb-6"
-        />
-        <div role="group" aria-label={`Choose a dish from ${restaurant.restaurant_name}`} className="flex flex-wrap gap-2">
-          {dishes.map((d) => (
+        <div role="group" aria-label="Choose a dish" className="flex flex-wrap gap-2">
+          {dishes.map((d, i) => (
             <button
               key={d.dish_id + d.restaurant_id}
               type="button"
-              aria-pressed={d.dish_id === dish.dish_id}
-              onClick={() => pick(d)}
+              aria-pressed={i === index}
+              onClick={() => setIndex(i)}
               className={cn(
                 "rounded-full px-4 py-2 text-[13px] transition-colors",
-                d.dish_id === dish.dish_id ? "bg-ink text-bg" : "text-ink-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink",
+                i === index ? "bg-ink text-bg" : "text-ink-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink",
               )}
             >
               {d.name}
@@ -137,25 +122,15 @@ export function FoodIntelligence({ restaurants }: { restaurants: HomeRestaurant[
           </AnimatePresence>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button
-            type="button"
-            onClick={() => journey.askAbout(`Tell me about the ${dish.name}.`)}
-            className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-bg transition-colors duration-300 hover:bg-gold active:scale-[0.97]"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            Ask MenuMind about this dish
-          </button>
-          <Link
-            href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-ink"
-          >
-            <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
-              Open the full dish
-            </span>
-            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
-          </Link>
-        </div>
+        <Link
+          href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
+          className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-ink"
+        >
+          <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat pb-0.5 transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
+            Open the full dish
+          </span>
+          <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+        </Link>
       </div>
     </div>
   );
