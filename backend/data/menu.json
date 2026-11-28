@@ -13,7 +13,7 @@
     "diet_type": "vegetarian",
     "allergens": ["dairy"],
     "calories": 360,
-    "image_url": "/restaurants/restaurant_101/dishes/paneer-tikka.svg"
+    "image_url": "/media/restaurant_101/dishes/paneer-tikka.svg"
   },
   {
     "restaurant_id": "restaurant_101",
@@ -29,7 +29,7 @@
     "diet_type": "non-vegetarian",
     "allergens": ["dairy"],
     "calories": 720,
-    "image_url": "/restaurants/restaurant_101/dishes/chicken-biryani.svg"
+    "image_url": "/media/restaurant_101/dishes/chicken-biryani.svg"
   },
   {
     "restaurant_id": "restaurant_101",
@@ -45,7 +45,7 @@
     "diet_type": "vegetarian",
     "allergens": [],
     "calories": 430,
-    "image_url": "/restaurants/restaurant_101/dishes/masala-dosa.svg"
+    "image_url": "/media/restaurant_101/dishes/masala-dosa.svg"
   },
   {
     "restaurant_id": "restaurant_101",
@@ -77,7 +77,7 @@
     "diet_type": "non-vegetarian",
     "allergens": [],
     "calories": 760,
-    "image_url": "/restaurants/restaurant_202/dishes/chicken-biryani.svg"
+    "image_url": "/media/restaurant_202/dishes/chicken-biryani.svg"
   },
   {
     "restaurant_id": "restaurant_202",
@@ -93,7 +93,7 @@
     "diet_type": "vegetarian",
     "allergens": ["dairy"],
     "calories": 390,
-    "image_url": "/restaurants/restaurant_202/dishes/paneer-tikka.svg"
+    "image_url": "/media/restaurant_202/dishes/paneer-tikka.svg"
   },
   {
     "restaurant_id": "restaurant_202",
@@ -109,7 +109,7 @@
     "diet_type": "vegetarian",
     "allergens": ["gluten", "soy"],
     "calories": 510,
-    "image_url": "/restaurants/restaurant_202/dishes/veg-hakka-noodles.svg"
+    "image_url": "/media/restaurant_202/dishes/veg-hakka-noodles.svg"
   },
   {
     "restaurant_id": "restaurant_202",
@@ -125,6 +125,6 @@
     "diet_type": "non-vegetarian",
     "allergens": ["fish"],
     "calories": 390,
-    "image_url": "/restaurants/restaurant_202/dishes/grilled-fish-lemon-herb.svg"
+    "image_url": "/media/restaurant_202/dishes/grilled-fish-lemon-herb.svg"
   }
 ]

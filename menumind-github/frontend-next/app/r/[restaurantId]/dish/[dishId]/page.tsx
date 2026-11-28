@@ -1,4 +1,4 @@
-import { ArrowLeft, Info, MessageCircle, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Camera, Info, MessageCircle, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -12,6 +12,7 @@ import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
+import { servedPhoto } from "@/lib/imagery";
 import { dietKind, similarDishes, SPICE_LABEL, spiceBand } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
 import type { Dish } from "@/lib/types";
@@ -58,6 +59,7 @@ export default async function DishPage({ params }: { params: Params }) {
     { label: "Diet", value: DIET_LABEL[diet], extra: <DietMarker kind={diet} /> },
     { label: "Calories", value: dish.calories != null ? `${dish.calories} kcal` : "Not listed" },
     { label: "Category", value: dish.category ?? "Not listed" },
+    { label: "Portion", value: dish.portion?.trim() || "Not listed" },
   ];
 
   return (
@@ -77,13 +79,22 @@ export default async function DishPage({ params }: { params: Params }) {
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <Reveal trigger="load">
-            <DishVisual
-              dish={dish}
-              priority
-              artSize="lg"
-              sizes="(min-width: 1024px) 40vw, 100vw"
-              className="aspect-[4/3] rounded-[2rem] lg:sticky lg:top-24 lg:aspect-[4/5]"
-            />
+            <div className="lg:sticky lg:top-24">
+              <DishVisual
+                dish={dish}
+                priority
+                artSize="lg"
+                sizes="(min-width: 1024px) 40vw, 100vw"
+                className="aspect-[4/3] rounded-[2rem] lg:aspect-[4/5]"
+              />
+              {/* Be explicit about whether this shows the real serving (and so the real portion). */}
+              <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
+                <Camera className="mt-0.5 size-3.5 shrink-0 text-gold" aria-hidden />
+                {servedPhoto(dish)
+                  ? `Photographed by ${menu.restaurant_name}: this is how the dish is actually served.`
+                  : `Illustrative photo. ${menu.restaurant_name} hasn't shared a photo of its own serving yet, so the real portion may look different.`}
+              </p>
+            </div>
           </Reveal>
 
           <Reveal trigger="load" delay={0.08}>
@@ -101,7 +112,7 @@ export default async function DishPage({ params }: { params: Params }) {
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-card bg-line">
               {facts.map((fact) => (
-                <div key={fact.label} className="bg-surface p-5">
+                <div key={fact.label} className={fact.label === "Portion" ? "col-span-2 bg-surface p-5" : "bg-surface p-5"}>
                   <dt className="text-xs uppercase tracking-[0.18em] text-ink-faint">{fact.label}</dt>
                   <dd className="mt-2 flex items-center gap-2.5 text-ink">
                     {fact.extra}

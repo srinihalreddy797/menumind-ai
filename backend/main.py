@@ -32,6 +32,14 @@ app.add_middleware(
 
 
 app.include_router(router)
+# Restaurant-supplied dish photos: data/restaurants/<restaurant_id>/dishes/<file>,
+# served at /media/<restaurant_id>/dishes/<file>. (Paths under /restaurants/.../dishes/
+# collide with the dish API route, so photos use their own prefix.)
+app.mount(
+    "/media",
+    StaticFiles(directory=RESTAURANT_ASSETS_DIR, check_dir=False),
+    name="restaurant-media",
+)
 app.mount(
     "/restaurants",
     StaticFiles(directory=RESTAURANT_ASSETS_DIR, check_dir=False),

@@ -25,6 +25,8 @@ export type Dish = {
   dietary_type: string | null;
   category: string | null;
   calories: number | null;
+  /** Restaurant-supplied serving size, e.g. "Serves 2 · about 450 g"; "" when not listed. */
+  portion?: string;
 };
 
 export type ChatRole = "user" | "assistant";

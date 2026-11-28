@@ -53,3 +53,17 @@ def test_vision_rejects_bad_input_before_any_ai_call(client):
     response = client.post("/vision/identify", json={"restaurant_id": "restaurant_101", "image_base64": "bm90IGFuIGltYWdlIGF0IGFsbA=="})
     assert response.status_code == 400
     assert client.post("/vision/identify", json={"restaurant_id": "nope", "image_base64": "x" * 20}).status_code == 404
+
+
+def test_restaurant_dish_media_is_served(client):
+    # The dish's image_url must resolve; /restaurants/.../dishes/<file> would hit the dish API instead.
+    dish = client.get("/restaurants/restaurant_101/dishes/chicken-biryani").json()
+    assert dish["image_url"].startswith("/media/restaurant_101/dishes/")
+    media = client.get(dish["image_url"])
+    assert media.status_code == 200 and media.headers["content-type"].startswith("image/")
+    assert client.get("/media/restaurant_101/dishes/missing.jpg").status_code == 404
+
+
+def test_portion_is_optional_and_public(client):
+    dish = client.get("/restaurants/restaurant_101/dishes/masala-dosa").json()
+    assert dish["portion"] == ""  # not listed: never invented

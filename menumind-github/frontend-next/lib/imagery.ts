@@ -6,7 +6,25 @@
  * Dishes without a match fall back to the typographic <DishArt />.
  */
 
+import { API_BASE_URL } from "@/lib/config";
+
 export type Photo = { src: string; alt: string };
+
+/** Only real photographs count as the restaurant's own photo (the sample SVG drawings don't). */
+const PHOTO_FILE = /\.(jpe?g|png|webp|avif)$/i;
+
+/**
+ * The restaurant's own photo of the dish as it is actually served (so guests can judge the
+ * portion), from the menu's `image_url`. Relative paths are served by the backend under /media.
+ */
+export function servedPhoto(dish: { image_url?: string; name: string; restaurant_name?: string }): Photo | null {
+  const url = dish.image_url?.trim();
+  if (!url || !PHOTO_FILE.test(url.split("?")[0])) return null;
+  const src = /^https?:\/\//i.test(url) ? url : `${API_BASE_URL}${url.startsWith("/") ? "" : "/"}${url}`;
+  return { src, alt: `${dish.name} as served${dish.restaurant_name ? ` at ${dish.restaurant_name}` : ""}` };
+}
+
+export const SERVED_CAPTION = "Restaurant's photo";
 
 const DISH_PHOTOS: Array<{ match: RegExp; photo: Photo }> = [
   { match: /biryani/i, photo: { src: "/images/food/chicken-biryani.jpg", alt: "Chicken biryani on a white plate with mint and cucumber" } },
@@ -41,6 +59,10 @@ export const ILLUSTRATIVE_CAPTION = "Illustrative photo";
 
 /** Shared editorial grade so photos from different photographers read as one set. */
 export const PHOTO_GRADE = "[filter:saturate(0.9)_contrast(1.04)_sepia(0.06)]";
+
+/** Caption for the restaurant's own photo: warmer, so it reads as the real thing. */
+export const SERVED_CAPTION_CLASS =
+  "absolute bottom-3 left-3 rounded-full bg-[#8e4429]/85 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm";
 
 /** Quiet corner caption; always shown with illustrative photos. */
 export const CAPTION_CLASS =

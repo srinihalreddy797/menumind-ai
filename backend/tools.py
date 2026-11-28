@@ -78,6 +78,10 @@ def menu_item_to_text(item: dict[str, Any]) -> str:
 
     ingredients = ", ".join(item.get("ingredients", []))
     allergens = ", ".join(item.get("allergens", [])) or "none listed"
+    # Optional, restaurant-supplied serving size (e.g. "Serves 2 · about 450 g").
+    # Only appended when present, so existing menus embed exactly as before.
+    portion = str(item.get("portion") or "").strip()
+    portion_text = f" Portion: {portion}." if portion else ""
 
     return (
         f"Restaurant: {item.get('restaurant_name')} ({item.get('restaurant_id')}). "
@@ -91,6 +95,7 @@ def menu_item_to_text(item: dict[str, Any]) -> str:
         f"Diet type: {item.get('dietary_type') or item.get('diet_type')}. "
         f"Allergens: {allergens}. "
         f"Calories: {item.get('calories')}."
+        f"{portion_text}"
     )
 
 
@@ -111,6 +116,7 @@ def public_dish_payload(item: dict[str, Any]) -> dict[str, Any]:
         "dietary_type": item.get("dietary_type") or item.get("diet_type"),
         "category": item.get("category"),
         "calories": item.get("calories"),
+        "portion": item.get("portion") or "",
     }
 
 

@@ -114,15 +114,31 @@ Voice needs Chrome, Edge or Safari. Camera and microphone need `localhost` or HT
 | `EMBEDDING_BACKEND` | `onnx` | `onnx` (no PyTorch) or `sentence-transformers` (install it separately) |
 | `EMBEDDING_CACHE_DIR` | none | Where to store the downloaded ONNX model (relative to `backend/`) |
 
+### Restaurant dish photos and portions
+
+Guests judge quantity from a photo, so a restaurant can add **its own photo of each dish as served** and an optional portion note. Both are free: the photos are plain files deployed with the backend.
+
+1. Put the photo (JPG, PNG, WebP or AVIF) in `backend/data/restaurants/<restaurant_id>/dishes/`, for example `restaurant_101/dishes/masala-dosa.jpg`.
+2. In `backend/data/menu.json`, set that dish's fields:
+
+   ```json
+   "image_url": "/media/restaurant_101/dishes/masala-dosa.jpg",
+   "portion": "Serves 1 · one large dosa with 2 chutneys and sambar"
+   ```
+
+3. Restart the backend. The dish now shows the photo labelled **Restaurant's photo** with "this is how the dish is actually served", and the portion appears on the dish page and in the assistant's answers.
+
+Dishes without their own photo keep an **Illustrative photo** with a note that the real portion may look different, and "Portion: Not listed". SVG drawings are never treated as a real serving.
+
 ## Tests
 
 ```bash
-cd backend && pip install -r requirements-dev.txt && python -m pytest       # 49 tests
-cd menumind-github/frontend-next && pnpm test                               # 22 tests
+cd backend && pip install -r requirements-dev.txt && python -m pytest       # 52 tests
+cd menumind-github/frontend-next && pnpm test                               # 25 tests
 cd menumind-github/frontend-next && pnpm build                              # type-check + production build
 ```
 
-The backend suite blocks real Gemini calls (any attempt fails the test) and writes orders to a temp file. It covers spice/diet filtering, deterministic RAG answers and follow-ups, the answer cache, rate-limit messaging, order pricing/validation/concurrency, vision input validation and model-answer sanitisation, and the HTTP contract. Frontend tests cover menu filters and URL round-trips, cart logic, QR parsing, speech formatting and chat suggestions, using the real `menu.json`.
+The backend suite blocks real Gemini calls (any attempt fails the test) and writes orders to a temp file. It covers spice/diet filtering, deterministic RAG answers and follow-ups, the answer cache, rate-limit messaging, order pricing/validation/concurrency, vision input validation and model-answer sanitisation, and the HTTP contract. Frontend tests cover menu filters and URL round-trips, cart logic, QR parsing, speech formatting and chat suggestions and which dish photos count as the restaurant's own, using the real `menu.json`.
 
 The flows were also exercised end to end in headless Edge during development (chat, voice with a scripted speech engine, camera scanning with a synthetic video feed, printing, photo identification, ordering).
 

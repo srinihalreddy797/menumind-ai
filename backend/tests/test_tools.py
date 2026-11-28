@@ -56,3 +56,11 @@ def test_allergen_and_price_filters_combine():
 def test_dish_lookup_is_scoped_to_restaurant():
     assert get_dish_details(dish_id="chicken-biryani", restaurant_id="restaurant_202")["item"]["price"] == 420
     assert get_dish_details(dish_id="masala-dosa", restaurant_id="restaurant_202")["found"] is False
+
+
+def test_portion_only_added_to_menu_text_when_listed():
+    from tools import menu_item_to_text
+
+    base = {"restaurant_name": "R", "restaurant_id": "r1", "dish_id": "d", "name": "Dosa", "ingredients": [], "allergens": []}
+    assert "Portion" not in menu_item_to_text(base)
+    assert menu_item_to_text({**base, "portion": "Serves 2 · about 450 g"}).endswith("Portion: Serves 2 · about 450 g.")
