@@ -4,8 +4,10 @@ import { DietMarker } from "@/components/menu/DietMarker";
 import { DishVisual } from "@/components/menu/DishVisual";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { AddToOrderButton } from "@/components/order/AddToOrderButton";
+import { DISH_PHOTO_SIZES } from "@/lib/imagery";
 import { dietKind } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
+import { dishTransitionName } from "@/lib/transitions";
 import type { Dish } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
@@ -16,10 +18,12 @@ import { formatPrice } from "@/lib/utils";
 export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boolean }) {
   return (
     <article className="surface group relative flex h-full flex-col overflow-hidden rounded-card transition-transform duration-500 ease-out focus-within:-translate-y-1 hover:-translate-y-1">
-      <div className="relative">
+      <div data-cursor="View" className="relative">
         <DishVisual
           dish={dish}
           className="aspect-[3/2]"
+          sizes={DISH_PHOTO_SIZES}
+          transitionName={dishTransitionName(dish.restaurant_id, dish.dish_id)}
           imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
         {dish.category && (
@@ -35,6 +39,7 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
           <h3 className="font-display text-2xl leading-tight text-ink">
             <Link
               href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
+              prefetch
               className="after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-gold)]"
             >
               {dish.name}

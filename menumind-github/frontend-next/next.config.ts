@@ -7,6 +7,8 @@ const api = new URL(process.env.NEXT_PUBLIC_MENUMIND_API_URL ?? "http://localhos
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // React <ViewTransition>: dish photos and restaurant names morph between pages.
+  experimental: { viewTransition: true },
   images: {
     // Only when the backend runs on this machine (local development); a deployed backend is public.
     dangerouslyAllowLocalIP: ["localhost", "127.0.0.1", "[::1]"].includes(api.hostname),

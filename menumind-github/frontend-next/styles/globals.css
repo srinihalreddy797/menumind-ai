@@ -67,7 +67,7 @@
     inset: 0;
     z-index: 70;
     pointer-events: none;
-    opacity: 0.035;
+    opacity: 0.045;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
@@ -141,7 +141,8 @@
   .reveal-scroll {
     animation: rise linear both;
     animation-timeline: view();
-    animation-range: entry 0% entry 45%;
+    /* `delay` staggers scroll reveals by shifting where in the entry each one plays. */
+    animation-range: entry calc(var(--reveal-shift, 0) * 1%) entry calc(45% + var(--reveal-shift, 0) * 1%);
   }
 }
 
@@ -369,5 +370,169 @@ html.lenis body {
   .group:hover .qr-scan-line,
   .group:focus-visible .qr-scan-line {
     animation: none;
+  }
+}
+
+/* ---------- Page transitions (React <ViewTransition>, see lib/transitions.ts) ---------- */
+
+/* The rest of the page cross-fades quickly while shared elements morph. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.35s;
+  animation-timing-function: ease;
+}
+
+/* Dish photos and restaurant names glide from their old place and size to the new one. */
+::view-transition-group(*.morph) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-old(*.morph),
+::view-transition-new(*.morph) {
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* ---------- Word-by-word headlines (components/motion/WordReveal.tsx) ---------- */
+.word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* Room for descenders and italic overhang inside the mask. */
+  padding: 0 0.12em 0.14em 0;
+  margin: 0 -0.12em -0.14em 0;
+}
+.word-inner {
+  display: inline-block;
+}
+[data-words-armed] .word-inner {
+  transform: translateY(110%);
+  opacity: 0;
+}
+[data-words-armed][data-words-in] .word-inner {
+  transform: none;
+  opacity: 1;
+  transition:
+    transform 0.9s var(--ease-out-expo),
+    opacity 0.6s ease;
+  transition-delay: calc(var(--word-i) * 70ms + 0.1s);
+}
+/* Lift the mask once the words have landed, so the glow isn't clipped. */
+[data-words-armed][data-words-in] .word {
+  animation: word-unmask 0s linear 1.6s forwards;
+}
+@keyframes word-unmask {
+  to { overflow: visible; }
+}
+/* Gold accent words land last, then glow once. */
+[data-words-armed][data-words-in] .word-accent .word-inner {
+  transition-delay: calc(var(--word-i) * 70ms + 0.3s);
+  animation: word-glow 1.6s ease-out both;
+  animation-delay: calc(var(--word-i) * 70ms + 0.9s);
+}
+@keyframes word-glow {
+  0% { text-shadow: 0 0 0 rgb(217 135 107 / 0); }
+  35% { text-shadow: 0 0 18px rgb(217 135 107 / 0.55); }
+  100% { text-shadow: 0 0 0 rgb(217 135 107 / 0); }
+}
+
+/* ---------- Assistant: steam while cooking, answers written in ---------- */
+.steam path {
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: steam-rise 2.4s ease-in-out infinite;
+}
+.steam path:nth-child(2) { animation-delay: -0.8s; }
+.steam path:nth-child(3) { animation-delay: -1.6s; }
+@keyframes steam-rise {
+  0% { opacity: 0; transform: translateY(6px) scaleY(0.7); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px) scaleY(1.1) scaleX(1.25); }
+}
+
+/* Each paragraph / list of a fresh answer is "written" in with a soft left-to-right sweep. */
+.answer-reveal > div > * {
+  -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+  mask-image: linear-gradient(90deg, #000 45%, transparent 55%);
+  -webkit-mask-size: 260% 100%;
+  mask-size: 260% 100%;
+  animation: write-in 1s ease-out both;
+}
+.answer-reveal > div > :nth-child(2) { animation-delay: 0.35s; }
+.answer-reveal > div > :nth-child(3) { animation-delay: 0.7s; }
+.answer-reveal > div > :nth-child(4) { animation-delay: 1.05s; }
+.answer-reveal > div > :nth-child(5) { animation-delay: 1.4s; }
+.answer-reveal > div > :nth-child(n + 6) { animation-delay: 1.75s; }
+@keyframes write-in {
+  from { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  to { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer-reveal > div > * {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .steam path { animation: none; opacity: 0.8; }
+}
+
+/* ---------- Food cursor (components/motion/FoodCursor.tsx) ---------- */
+.food-cursor-dot {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: -2.25rem 0 0 -2.25rem;
+  border-radius: 9999px;
+  background: rgb(168 87 58 / 0.92);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: 0 12px 30px -12px rgb(110 50 30 / 0.6);
+  opacity: 0;
+  scale: 0.3;
+  transition:
+    opacity 0.25s ease,
+    scale 0.35s var(--ease-out-expo);
+}
+.food-cursor-dot[data-on] {
+  opacity: 1;
+  scale: 1;
+}
+html.food-cursor [data-cursor],
+html.food-cursor [data-cursor] * {
+  cursor: none;
+}
+
+/* Soft warm vignette at the page edges, under the paper grain, like light falling on a menu card. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 69;
+  pointer-events: none;
+  background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 62%, rgb(140 100 60 / 0.07) 100%);
+}
+@media print {
+  body::after {
+    display: none;
   }
 }

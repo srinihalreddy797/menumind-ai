@@ -27,7 +27,7 @@ export function Reveal({
   return (
     <Tag
       className={cn(trigger === "load" ? "reveal-load" : "reveal-scroll", className)}
-      style={{ "--reveal-delay": `${delay}s` } as CSSProperties}
+      style={{ "--reveal-delay": `${delay}s`, "--reveal-shift": Math.round(delay * 100) } as CSSProperties}
     >
       {children}
     </Tag>

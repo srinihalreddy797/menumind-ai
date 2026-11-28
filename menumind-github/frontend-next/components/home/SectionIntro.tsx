@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 
 import { Reveal } from "@/components/motion/Reveal";
+import { WordReveal } from "@/components/motion/WordReveal";
+import { splitWords } from "@/lib/splitWords";
 import { cn } from "@/lib/utils";
 
 /** Editorial section opener: numbered eyebrow, oversized serif title, short standfirst. */
@@ -24,9 +26,9 @@ export function SectionIntro({
         <span aria-hidden className="h-px w-10 bg-amber/50" />
         {eyebrow}
       </p>
-      <h2 className="mt-6 text-balance font-display text-5xl font-medium leading-[0.98] tracking-[-0.015em] text-ink sm:text-6xl lg:text-7xl">
-        {title}
-      </h2>
+      <WordReveal className="mt-6 text-balance font-display text-5xl font-medium leading-[0.98] tracking-[-0.015em] text-ink sm:text-6xl lg:text-7xl">
+        {splitWords(title)}
+      </WordReveal>
       {children && <div className="mt-6 max-w-lg text-pretty text-[17px] leading-relaxed text-ink-muted">{children}</div>}
     </Reveal>
   );

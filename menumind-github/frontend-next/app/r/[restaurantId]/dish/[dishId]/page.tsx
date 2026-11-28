@@ -12,9 +12,10 @@ import { Reveal } from "@/components/motion/Reveal";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
-import { servedPhoto } from "@/lib/imagery";
+import { DISH_PHOTO_SIZES, servedPhoto } from "@/lib/imagery";
 import { dietKind, similarDishes, SPICE_LABEL, spiceBand } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
+import { dishTransitionName } from "@/lib/transitions";
 import type { Dish } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
@@ -78,14 +79,16 @@ export default async function DishPage({ params }: { params: Params }) {
         </Link>
 
         <div className="mt-6 grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
-          <Reveal trigger="load">
+          {/* No entrance animation here: arriving from a dish card, the photo morphs into place. */}
+          <div>
             <div className="lg:sticky lg:top-24">
               <DishVisual
                 dish={dish}
                 priority
                 artSize="lg"
-                sizes="(min-width: 1024px) 40vw, 100vw"
+                sizes={DISH_PHOTO_SIZES}
                 className="aspect-[4/3] rounded-[2rem] lg:aspect-[4/5]"
+                transitionName={dishTransitionName(dish.restaurant_id, dish.dish_id)}
               />
               {/* Be explicit about whether this shows the real serving (and so the real portion). */}
               <p className="mt-3 flex items-start gap-2 text-xs leading-relaxed text-ink-muted">
@@ -95,7 +98,7 @@ export default async function DishPage({ params }: { params: Params }) {
                   : `Illustrative photo. ${menu.restaurant_name} hasn't shared a photo of its own serving yet, so the real portion may look different.`}
               </p>
             </div>
-          </Reveal>
+          </div>
 
           <Reveal trigger="load" delay={0.08}>
             {dish.category && <p className="eyebrow">{dish.category}</p>}

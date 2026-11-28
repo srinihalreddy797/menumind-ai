@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 
 import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
+import { Steam } from "@/components/chat/Steam";
 
 /** Honest progress copy: the backend really does these steps, in roughly this order. */
 const STAGES = ["Reading your question", "Checking the menu", "Writing an answer"];
@@ -24,12 +25,16 @@ export function ThinkingIndicator() {
       className="flex items-center gap-3"
       role="status"
     >
-      <motion.span
-        animate={{ scale: [1, 1.12, 1] }}
-        transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <AssistantAvatar />
-      </motion.span>
+      <span className="relative">
+        <Steam className="absolute -top-6 left-1/2 h-6 w-5 -translate-x-1/2" />
+        <motion.span
+          className="block"
+          animate={{ scale: [1, 1.08, 1] }}
+          transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
+        >
+          <AssistantAvatar />
+        </motion.span>
+      </span>
       <span className="flex items-center gap-2 text-sm text-ink-muted">
         {STAGES[stage]}
         <span className="flex gap-1" aria-hidden>

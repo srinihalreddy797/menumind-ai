@@ -510,6 +510,17 @@ function disposeObject(object: THREE.Object3D) {
 const HIGHLIGHT = new THREE.Color("#ff9f6b");
 const NO_GLOW = new THREE.Color(0, 0, 0);
 
+const INTRO_DELAY = 0.25;
+const INTRO_STAGGER = 0.13;
+const INTRO_DROP = 0.75;
+
+/** 0..1 with a slight overshoot past 1, so a landing layer settles like it has weight. */
+function easeOutBack(x: number) {
+  const c1 = 1.3;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
 function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
   const root = useRef<THREE.Group>(null);
   const layerRefs = useRef<Array<THREE.Group | null>>([]);
@@ -518,6 +529,8 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
   const eased = useRef({ scroll: 0, spin: 0 });
   const perf = useRef({ frames: 0, time: 0, lowered: false });
   const lastHover = useRef<BurgerLayerId | null>(null);
+  // First-frame time: the burger assembles itself from the bottom bun up, then idles.
+  const introStart = useRef<number | null>(null);
   const { camera, size, gl, invalidate } = useThree();
 
   const layers = useMemo(
@@ -593,12 +606,19 @@ function Burger({ hovered, onHover, onSelect, overlay, animate }: SceneProps) {
     let settling = false;
     const hoverChanged = lastHover.current !== hovered.current;
     lastHover.current = hovered.current;
+    if (animate && introStart.current === null) introStart.current = t;
+    const introTime = animate && introStart.current !== null ? t - introStart.current : Infinity;
 
     layers.forEach((layer, i) => {
       const group = layerRefs.current[i];
       if (!group) return;
       const float = animate ? Math.sin(t * 0.9 + i * 0.8) * 0.035 : 0;
-      group.position.y = layer.y * explode + float;
+      // Assembly: each layer drops in (bottom bun first, top bun last) with a small settle bounce.
+      const progress = Math.min(Math.max((introTime - INTRO_DELAY - (layers.length - 1 - i) * INTRO_STAGGER) / INTRO_DROP, 0), 1);
+      group.visible = progress > 0;
+      const drop = progress < 1 ? (1 - easeOutBack(progress)) * 2.6 : 0;
+      if (progress < 1) settling = true;
+      group.position.y = layer.y * explode + float + drop;
       const isHover = hovered.current === layer.id;
       const targetScale = isHover ? 1.06 : 1;
       group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x, targetScale, 0.18));

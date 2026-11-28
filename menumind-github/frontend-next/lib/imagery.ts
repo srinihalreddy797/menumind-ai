@@ -26,6 +26,13 @@ export function servedPhoto(dish: { image_url?: string; name: string; restaurant
 
 export const SERVED_CAPTION = "Restaurant's photo";
 
+/**
+ * One `sizes` for every dish photo that morphs between pages (gallery, menu cards, dish page):
+ * the browser then fetches the same file everywhere, so the dish page shows it instantly
+ * instead of morphing into an empty frame while a different size downloads.
+ */
+export const DISH_PHOTO_SIZES = "(min-width: 1024px) 40vw, 100vw";
+
 const DISH_PHOTOS: Array<{ match: RegExp; photo: Photo }> = [
   { match: /biryani/i, photo: { src: "/images/food/chicken-biryani.jpg", alt: "Chicken biryani on a white plate with mint and cucumber" } },
   { match: /paneer.*tikka|tikka.*paneer/i, photo: { src: "/images/food/paneer-tikka.jpg", alt: "Grilled tikka skewers hanging on a wooden rack" } },

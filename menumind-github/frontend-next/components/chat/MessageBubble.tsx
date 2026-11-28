@@ -64,7 +64,7 @@ export function MessageBubble({
       ) : (
         <>
           <AssistantAvatar className="mt-0.5" />
-          <div className="min-w-0 max-w-[92%] flex-1 pt-1 sm:max-w-[85%]">
+          <div className="answer-reveal min-w-0 max-w-[92%] flex-1 pt-1 sm:max-w-[85%]">
             <span className="sr-only">MenuMind said: </span>
             <Markdown source={message.content} />
           </div>

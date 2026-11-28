@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUpRight, Camera, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 import { ContourLines } from "@/components/art/ContourLines";
 import { Chili, LemonSlice } from "@/components/art/Sketches";
@@ -13,6 +14,7 @@ import { buildSuggestions } from "@/lib/chat/suggestions";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
 import { describeSpiceRange, summarizeMenu } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
+import { restaurantTransitionName } from "@/lib/transitions";
 import { formatPrice } from "@/lib/utils";
 
 /**
@@ -45,13 +47,14 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
 
       {/* Welcome */}
       <Container className="pb-8 pt-14 sm:pt-20">
-        <Reveal trigger="load">
-          <p className="eyebrow">Welcome to</p>
-          <h1 className="mt-4 text-balance font-display text-5xl font-medium leading-[0.98] tracking-tight text-ink sm:text-7xl">
+        <p className="eyebrow reveal-load">Welcome to</p>
+        {/* Arriving from the home page, the restaurant's name morphs into this heading. */}
+        <ViewTransition name={restaurantTransitionName(menu.restaurant_id)} share="morph">
+          <h1 className="mt-4 w-fit text-balance font-display text-5xl font-medium leading-[0.98] tracking-tight text-ink sm:text-7xl">
             {menu.restaurant_name}
           </h1>
-          {summary.categories.length > 0 && <p className="mt-5 text-ink-muted">{summary.categories.join("  ·  ")}</p>}
-        </Reveal>
+        </ViewTransition>
+        {summary.categories.length > 0 && <p className="reveal-load mt-5 text-ink-muted">{summary.categories.join("  ·  ")}</p>}
 
         <Reveal trigger="load" delay={0.08}>
           <dl className="mt-12 grid grid-cols-2 gap-x-6 gap-y-8 border-y border-line py-8 sm:grid-cols-4">

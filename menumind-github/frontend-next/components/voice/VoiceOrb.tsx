@@ -87,6 +87,16 @@ export function VoiceOrb({
           ))}
       </AnimatePresence>
 
+      {/* Live voice: a halo that swells and brightens with the actual volume */}
+      {hasLevel && (state === "listening" || state === "speaking") && (
+        <motion.span
+          aria-hidden
+          className="absolute inset-[16%] rounded-full bg-[radial-gradient(circle,transparent_55%,rgba(217,135,107,0.45)_70%,transparent_78%)]"
+          animate={{ scale: 1 + Math.min(Math.max(level!, 0), 1) * 0.45, opacity: 0.35 + Math.min(Math.max(level!, 0), 1) * 0.65 }}
+          transition={{ type: "spring", stiffness: 260, damping: 18 }}
+        />
+      )}
+
       {/* Thinking: rotating comet ring */}
       <AnimatePresence>
         {state === "thinking" && (

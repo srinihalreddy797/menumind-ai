@@ -1,6 +1,7 @@
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonStyles } from "@/components/ui/Button";
@@ -9,6 +10,7 @@ import type { HomeRestaurant } from "@/lib/data/home";
 import { CAPTION_CLASS, ILLUSTRATIVE_CAPTION, PHOTO_GRADE, restaurantPhoto } from "@/lib/imagery";
 import { describeSpiceRange } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
+import { restaurantTransitionName } from "@/lib/transitions";
 import { cn, formatPrice } from "@/lib/utils";
 
 export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestaurant[] }) {
@@ -24,6 +26,8 @@ export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestauran
             <Reveal className={cn("lg:col-span-7", flip && "lg:order-2 lg:col-start-6")}>
               <Link
                 href={restaurantHref(restaurant.restaurant_id)}
+                prefetch
+                data-cursor="Visit"
                 className="group relative block aspect-[4/3] overflow-hidden rounded-[2.25rem]"
                 aria-label={`Visit ${restaurant.restaurant_name}: its menu, dishes and assistant`}
               >
@@ -40,9 +44,11 @@ export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestauran
 
             <Reveal delay={0.1} className={cn("lg:col-span-5", flip ? "lg:order-1 lg:col-start-1" : "lg:col-start-8")}>
               <p className="font-display text-xl italic text-gold">No. {String(i + 1).padStart(2, "0")}</p>
-              <h3 className="mt-3 font-display text-6xl font-medium leading-[0.95] tracking-[-0.02em] text-ink sm:text-7xl">
-                {restaurant.restaurant_name}
-              </h3>
+              <ViewTransition name={restaurantTransitionName(restaurant.restaurant_id)} share="morph">
+                <h3 className="mt-3 w-fit font-display text-6xl font-medium leading-[0.95] tracking-[-0.02em] text-ink sm:text-7xl">
+                  {restaurant.restaurant_name}
+                </h3>
+              </ViewTransition>
               <p className="mt-4 text-sm text-ink-muted">{summary.categories.join("  ·  ")}</p>
 
               <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-line py-5">
@@ -83,7 +89,7 @@ export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestauran
               )}
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={restaurantHref(restaurant.restaurant_id)} className={buttonStyles({ className: "group" })}>
+                <Link href={restaurantHref(restaurant.restaurant_id)} prefetch className={buttonStyles({ className: "group" })}>
                   Visit the restaurant
                   <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
                 </Link>

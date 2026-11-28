@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
+import { Steam } from "@/components/chat/Steam";
 import { Markdown } from "@/components/chat/Markdown";
 import { VoiceOrb, type VoiceState } from "@/components/voice/VoiceOrb";
 import { Waveform } from "@/components/voice/Waveform";
@@ -271,7 +272,10 @@ export function LiveAsk({
               <AssistantAvatar className="mt-0.5 size-7" />
               <div className="relative min-w-0 flex-1">
                 {chat.pending && !lastReply ? (
-                  <p className="pt-1 text-sm text-ink-muted">Checking {restaurant?.restaurant_name}&apos;s menu…</p>
+                  <p className="flex items-end gap-2 pt-1 text-sm text-ink-muted">
+                    <Steam className="h-5 w-4 shrink-0" />
+                    Checking {restaurant?.restaurant_name}&apos;s menu…
+                  </p>
                 ) : failed ? (
                   <p role="alert" className="flex items-start gap-2 pt-1 text-sm text-ink">
                     <CircleAlert className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
@@ -284,7 +288,7 @@ export function LiveAsk({
                     </span>
                   </p>
                 ) : lastReply ? (
-                  <div className="max-h-64 overflow-y-auto pr-1 [&_p]:text-sm [&_li]:text-sm">
+                  <div className="answer-reveal max-h-64 overflow-y-auto pr-1 [&_p]:text-sm [&_li]:text-sm">
                     <Markdown source={lastReply.content} />
                   </div>
                 ) : (

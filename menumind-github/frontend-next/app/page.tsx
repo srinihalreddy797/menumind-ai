@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 
+import { Ornament } from "@/components/art/Ornament";
 import { BackendOfflineHint, StatusPanel } from "@/components/feedback/StatusPanel";
 import { AssistantSection } from "@/components/home/AssistantSection";
 import { FinalCta } from "@/components/home/FinalCta";
@@ -42,6 +43,8 @@ export default function HomePage() {
           </Container>
         </section>
 
+        <Ornament />
+
         <section id="restaurants" className="py-28 sm:py-36">
           <Container>
             <SectionIntro
@@ -64,7 +67,11 @@ export default function HomePage() {
           </Container>
         </section>
 
+        <Ornament />
+
         <AssistantSection />
+
+        <Ornament />
 
         <FinalCta />
       </main>

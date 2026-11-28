@@ -61,6 +61,21 @@ export function StoryLine() {
             { opacity: 0, y: 40 },
             { opacity: 1, y: 0, duration: 1, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 80%" } },
           );
+          // The stage's sketch draws itself, stroke by stroke, as the stage arrives.
+          const strokes = Array.from(el.querySelectorAll<SVGGeometryElement>("[data-sketch] :is(path, circle, rect)"));
+          const lengths = strokes.map((shape) => shape.getTotalLength());
+          gsap.fromTo(
+            strokes,
+            { strokeDasharray: (i: number) => `${lengths[i]} ${lengths[i]}`, strokeDashoffset: (i: number) => lengths[i] },
+            {
+              strokeDashoffset: 0,
+              duration: 1.5,
+              ease: "power2.inOut",
+              stagger: 0.07,
+              delay: 0.15,
+              scrollTrigger: { trigger: el, start: "top 80%" },
+            },
+          );
         });
       }, root);
       cleanup = () => ctx.revert();
@@ -133,7 +148,7 @@ function StageBlock({ stage, align = "left" }: { stage: Stage; align?: "left" | 
     <div>
       <div className={align === "right" ? "flex flex-row-reverse items-end gap-5" : "flex items-end gap-5"}>
         <span aria-hidden className="font-display text-7xl font-medium leading-none text-champagne lg:text-8xl">{stage.n}</span>
-        <Icon className="mb-2 size-14 text-gold" />
+        <Icon data-sketch className="mb-2 size-14 text-gold" />
       </div>
       <h3 className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-ink">
         <span className="sr-only">Step {Number(stage.n)}: </span>— {stage.title}
