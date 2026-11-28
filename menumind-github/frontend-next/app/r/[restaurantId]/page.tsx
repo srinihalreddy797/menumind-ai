@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ContourLines } from "@/components/art/ContourLines";
 import { Chili, LemonSlice } from "@/components/art/Sketches";
 import { DishGallery } from "@/components/home/DishGallery";
-import { FoodIntelligence } from "@/components/home/FoodIntelligence";
 import { SectionIntro } from "@/components/home/SectionIntro";
 import { LiveAsk } from "@/components/landing/LiveAsk";
 import { Reveal } from "@/components/motion/Reveal";
@@ -18,7 +17,7 @@ import { formatPrice } from "@/lib/utils";
 
 /**
  * A restaurant's own page, following the guest's journey inside it:
- * its menu → understand a dish → ask MenuMind (about this menu only).
+ * its menu (each dish opens its full details) → ask MenuMind (about this menu only).
  */
 export default async function RestaurantOverviewPage({ params }: { params: Promise<{ restaurantId: string }> }) {
   const { restaurantId } = await params;
@@ -94,7 +93,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
                 </>
               }
             >
-              Every dish {menu.restaurant_name} serves. Open one for its full story.
+              Every dish {menu.restaurant_name} serves. Open one for its ingredients, spice, allergens and nutrition.
             </SectionIntro>
             <Link
               href={restaurantHref(menu.restaurant_id, "/menu")}
@@ -116,36 +115,12 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
         </Container>
       </section>
 
-      {/* 02 · Dish intelligence */}
-      {hasDishes && (
-        <section id="dish-intelligence" aria-label="Dish intelligence" className="py-20 sm:py-28">
-          <Container>
-            <SectionIntro
-              number="02"
-              eyebrow="Dish intelligence"
-              title={
-                <>
-                  Read a dish <em className="font-normal italic text-gold">like a chef.</em>
-                </>
-              }
-              className="lg:ml-auto lg:text-right [&>div]:lg:ml-auto [&>p]:lg:justify-end"
-            >
-              Ingredients, spice, allergens, diet and nutrition, straight from this menu. Where it&apos;s silent, MenuMind says
-              so rather than guessing.
-            </SectionIntro>
-            <div className="mt-14 sm:mt-20">
-              <FoodIntelligence dishes={menu.items} />
-            </div>
-          </Container>
-        </section>
-      )}
-
-      {/* 03 · Ask MenuMind */}
+      {/* 02 · Ask MenuMind */}
       <section id="ask" aria-label="Ask MenuMind" className="relative py-20 sm:py-28">
         <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
           <div className="relative lg:col-span-5">
             <SectionIntro
-              number="03"
+              number="02"
               eyebrow="Ask MenuMind"
               title={
                 <>
