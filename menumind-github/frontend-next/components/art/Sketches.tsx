@@ -176,3 +176,13 @@ export function OrderSketch(props: SketchProps) {
     </Sketch>
   );
 }
+
+/** Speech bubble with a sound wave, for "ask". */
+export function AskSketch(props: SketchProps) {
+  return (
+    <Sketch {...props}>
+      <path d="M22 26 H98 C102 26 104 28 104 32 V74 C104 78 102 80 98 80 H52 L34 98 V80 H22 C18 80 16 78 16 74 V32 C16 28 18 26 22 26 Z" />
+      <path d="M40 53 V53 M50 46 V60 M60 40 V66 M70 46 V60 M80 53 V53" strokeWidth={1.8} />
+    </Sketch>
+  );
+}

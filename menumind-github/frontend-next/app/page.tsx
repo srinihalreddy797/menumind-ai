@@ -2,10 +2,11 @@ import { Suspense, type ReactNode } from "react";
 
 import { BackendOfflineHint, StatusPanel } from "@/components/feedback/StatusPanel";
 import { AssistantSection } from "@/components/home/AssistantSection";
-import { DishGallery } from "@/components/home/DishGallery";
 import { FinalCta } from "@/components/home/FinalCta";
 import { FoodIntelligence } from "@/components/home/FoodIntelligence";
 import { HomeHero } from "@/components/home/HomeHero";
+import { JourneyProvider, NextStep } from "@/components/home/journey/Journey";
+import { MenuDiscovery } from "@/components/home/MenuDiscovery";
 import { RestaurantExplorer } from "@/components/home/RestaurantExplorer";
 import { SectionIntro } from "@/components/home/SectionIntro";
 import { StoryLine } from "@/components/home/StoryLine";
@@ -20,95 +21,103 @@ export default function HomePage() {
     <>
       <SmoothScroll />
       <SiteHeader />
-      <main id="main" className="relative z-[1]">
-        <HomeHero />
+      {/* One customer journey: choose a restaurant → explore its menu → understand a dish → ask MenuMind. */}
+      <JourneyProvider>
+        <main id="main" className="relative z-[1]">
+          <HomeHero />
 
-        <section id="intelligence" className="py-28 sm:py-36">
-          <Container>
-            <SectionIntro
-              number="01"
-              eyebrow="Food intelligence"
-              title={
-                <>
-                  Read a dish <em className="font-normal italic text-gold">like a chef.</em>
-                </>
-              }
-            >
-              Every detail below comes straight from the restaurant&apos;s menu. Where the menu is silent, MenuMind says so
-              rather than guessing.
-            </SectionIntro>
-            <div className="mt-16 sm:mt-20">
-              <Suspense fallback={<SectionSkeleton tall />}>
-                <WithHomeData render={(d) => <FoodIntelligence dishes={d.spotlight} />} />
-              </Suspense>
-            </div>
-          </Container>
-        </section>
+          <section id="restaurants" className="py-28 sm:py-36">
+            <Container>
+              <SectionIntro
+                number="01"
+                eyebrow="Choose a restaurant"
+                title={
+                  <>
+                    Pull up a chair, <em className="font-normal italic text-gold">anywhere.</em>
+                  </>
+                }
+              >
+                Start where you&apos;re eating. Each restaurant keeps its own menu, prices and allergen notes. Choose one
+                here, or scan the code on your table.
+              </SectionIntro>
+              <div className="mt-16 sm:mt-24">
+                <Suspense fallback={<SectionSkeleton tall />}>
+                  <WithHomeData render={(d) => <RestaurantExplorer restaurants={d.restaurants} />} />
+                </Suspense>
+              </div>
+              <NextStep to="menu" label="Explore its menu" />
+            </Container>
+          </section>
 
-        <section id="how-it-works" className="py-28 sm:py-36">
-          <Container>
-            <SectionIntro
-              number="02"
-              eyebrow="How it works"
-              title={
-                <>
-                  From the table, <em className="font-normal italic text-gold">to the first bite.</em>
-                </>
-              }
-              className="lg:ml-auto lg:text-right"
-            />
-            <div className="mt-16 lg:mt-6">
-              <StoryLine />
-            </div>
-          </Container>
-        </section>
+          <section id="menu" className="py-28 sm:py-36">
+            <Container>
+              <SectionIntro
+                number="02"
+                eyebrow="Explore the menu"
+                title={
+                  <>
+                    A closer look at <em className="font-normal italic text-gold">what&apos;s cooking.</em>
+                  </>
+                }
+                className="lg:ml-auto lg:text-right [&>div]:lg:ml-auto [&>p]:lg:justify-end"
+              />
+              <div className="mt-14 sm:mt-16">
+                <Suspense fallback={<SectionSkeleton />}>
+                  <WithHomeData render={(d) => <MenuDiscovery restaurants={d.restaurants} />} />
+                </Suspense>
+              </div>
+              <NextStep to="intelligence" label="Understand a dish" />
+            </Container>
+          </section>
 
-        <AssistantSection />
+          <section id="intelligence" className="py-28 sm:py-36">
+            <Container>
+              <SectionIntro
+                number="03"
+                eyebrow="Dish intelligence"
+                title={
+                  <>
+                    Read a dish <em className="font-normal italic text-gold">like a chef.</em>
+                  </>
+                }
+              >
+                Ingredients, spice, allergens, diet and nutrition, straight from the restaurant&apos;s menu. Where the menu is
+                silent, MenuMind says so rather than guessing.
+              </SectionIntro>
+              <div className="mt-16 sm:mt-20">
+                <Suspense fallback={<SectionSkeleton tall />}>
+                  <WithHomeData render={(d) => <FoodIntelligence restaurants={d.restaurants} />} />
+                </Suspense>
+              </div>
+              <NextStep to="assistant" label="Ask before you order" />
+            </Container>
+          </section>
 
-        <section id="dishes" className="py-28 sm:py-36">
-          <Container>
-            <SectionIntro
-              number="04"
-              eyebrow="Dish discovery"
-              title={
-                <>
-                  A closer look at <em className="font-normal italic text-gold">what&apos;s cooking.</em>
-                </>
-              }
-            >
-              Hover a dish for its spice, diet and allergens, then open it for the full story.
-            </SectionIntro>
-            <div className="mt-16 sm:mt-24">
-              <Suspense fallback={<SectionSkeleton />}>
-                <WithHomeData render={(d) => <DishGallery dishes={d.dishes} />} />
-              </Suspense>
-            </div>
-          </Container>
-        </section>
+          <AssistantSection />
 
-        <section id="restaurants" className="py-28 sm:py-36">
-          <Container>
-            <SectionIntro
-              number="05"
-              eyebrow="Restaurants"
-              title={
-                <>
-                  Pull up a chair, <em className="font-normal italic text-gold">anywhere.</em>
-                </>
-              }
-            >
-              Each restaurant keeps its own menu, prices and allergen notes. Walk in, or scan the code on your table.
-            </SectionIntro>
-            <div className="mt-16 sm:mt-24">
-              <Suspense fallback={<SectionSkeleton tall />}>
-                <WithHomeData render={(d) => <RestaurantExplorer restaurants={d.restaurants} />} />
-              </Suspense>
-            </div>
-          </Container>
-        </section>
+          <section id="how-it-works" className="py-28 sm:py-36">
+            <Container>
+              <SectionIntro
+                number="05"
+                eyebrow="How it works"
+                title={
+                  <>
+                    From the table, <em className="font-normal italic text-gold">to the first bite.</em>
+                  </>
+                }
+                className="lg:ml-auto lg:text-right [&>div]:lg:ml-auto [&>p]:lg:justify-end"
+              >
+                The same four steps, whether you scan the code on your table or start right here.
+              </SectionIntro>
+              <div className="mt-16 lg:mt-6">
+                <StoryLine />
+              </div>
+            </Container>
+          </section>
 
-        <FinalCta />
-      </main>
+          <FinalCta />
+        </main>
+      </JourneyProvider>
       <SiteFooter />
     </>
   );

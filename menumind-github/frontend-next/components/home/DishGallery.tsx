@@ -1,5 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { DietMarker } from "@/components/menu/DietMarker";
 import { DishVisual } from "@/components/menu/DishVisual";
@@ -22,7 +23,19 @@ const LAYOUT = [
   { col: "lg:col-span-2", aspect: "aspect-[3/4]", offset: "lg:mt-12" },
 ];
 
-export function DishGallery({ dishes }: { dishes: Dish[] }) {
+/**
+ * Editorial dish grid. With `onSelect`, each card chooses the dish (the journey then moves on to
+ * dish intelligence); without it, cards link to the dish page.
+ */
+export function DishGallery({
+  dishes,
+  onSelect,
+  selectedId,
+}: {
+  dishes: Dish[];
+  onSelect?: (dish: Dish) => void;
+  selectedId?: string | null;
+}) {
   return (
     <ul className="grid gap-x-8 gap-y-14 sm:grid-cols-2 lg:grid-cols-6">
       {dishes.map((dish, i) => {
@@ -31,12 +44,14 @@ export function DishGallery({ dishes }: { dishes: Dish[] }) {
         const diet = dietKind(dish);
         return (
           <Reveal as="li" key={dish.restaurant_id + dish.dish_id} delay={(i % 3) * 0.06} className={cn(layout.col, layout.offset)}>
-            <Link
-              href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
-              className="group block focus-visible:outline-none"
-            >
+            <CardAction dish={dish} onSelect={onSelect}>
               <figure>
-                <div className="relative overflow-hidden rounded-[1.75rem]">
+                <div
+                  className={cn(
+                    "relative overflow-hidden rounded-[1.75rem] transition-shadow duration-500",
+                    selectedId === dish.dish_id && "shadow-[0_0_0_2px_var(--color-gold)]",
+                  )}
+                >
                   <DishVisual
                     dish={dish}
                     className={layout.aspect}
@@ -64,7 +79,9 @@ export function DishGallery({ dishes }: { dishes: Dish[] }) {
                 </div>
                 <figcaption className="mt-5 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-faint">{dish.restaurant_name}</p>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-faint">
+                      {onSelect ? dish.category ?? "On the menu" : dish.restaurant_name}
+                    </p>
                     <h3 className="mt-2 font-display text-3xl leading-tight text-ink">
                       <span className="bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_1px] bg-left-bottom bg-no-repeat transition-[background-size] duration-500 group-hover:bg-[length:100%_1px]">
                         {dish.name}
@@ -78,10 +95,26 @@ export function DishGallery({ dishes }: { dishes: Dish[] }) {
                   </div>
                 </figcaption>
               </figure>
-            </Link>
+            </CardAction>
           </Reveal>
         );
       })}
     </ul>
+  );
+}
+
+function CardAction({ dish, onSelect, children }: { dish: Dish; onSelect?: (dish: Dish) => void; children: ReactNode }) {
+  const className = "group block w-full text-left focus-visible:outline-none";
+  if (onSelect) {
+    return (
+      <button type="button" onClick={() => onSelect(dish)} aria-label={`Understand ${dish.name}`} className={className}>
+        {children}
+      </button>
+    );
+  }
+  return (
+    <Link href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)} className={className}>
+      {children}
+    </Link>
   );
 }

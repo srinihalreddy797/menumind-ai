@@ -3,15 +3,16 @@ import { Suspense } from "react";
 import { ContourLines } from "@/components/art/ContourLines";
 import { Chili, LemonSlice } from "@/components/art/Sketches";
 import { SectionIntro } from "@/components/home/SectionIntro";
-import { LiveAsk, LiveAskPlaceholder } from "@/components/landing/LiveAsk";
+import { NextStep } from "@/components/home/journey/Journey";
+import { JourneyAssistant } from "@/components/home/journey/JourneyAssistant";
+import { LiveAskPlaceholder } from "@/components/landing/LiveAsk";
 import { Reveal } from "@/components/motion/Reveal";
 import { Container } from "@/components/ui/Container";
 import { getAssistantRestaurants } from "@/lib/data/restaurants";
 
-const EXAMPLES = [
-  "Which dishes are suitable for a light dinner?",
-  "Does Paneer Tikka contain dairy?",
-  "Suggest something spicy without dairy.",
+const WAYS = [
+  { title: "Type it", text: "Ask in your own words: “Is this dairy-free?”, “What’s mild?”" },
+  { title: "Or say it", text: "Tap the orb and speak. MenuMind answers out loud." },
 ];
 
 export function AssistantSection() {
@@ -20,28 +21,33 @@ export function AssistantSection() {
       <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
         <div className="relative lg:col-span-5">
           <SectionIntro
-            number="03"
-            eyebrow="The assistant"
+            number="04"
+            eyebrow="Ask MenuMind"
             title={
               <>
                 Ask before <em className="font-normal italic text-gold">you order.</em>
               </>
             }
           >
-            Type or simply speak. MenuMind answers from the restaurant&apos;s own menu, remembers what you said, and
-            tells you plainly when the menu doesn&apos;t know.
+            One assistant, two ways to ask. It already knows the restaurant you chose, answers only from its menu,
+            remembers the conversation, and says plainly when the menu doesn&apos;t know.
           </SectionIntro>
           <Reveal delay={0.1}>
-            <ul className="mt-10 space-y-3 text-sm text-ink-muted">
-              {["Real menu data, never invented dishes", "Follow-up questions remember context", "Voice in, voice out, on your phone"].map(
-                (line) => (
-                  <li key={line} className="flex items-center gap-3">
-                    <span aria-hidden className="h-px w-6 bg-gold" />
-                    {line}
-                  </li>
-                ),
-              )}
-            </ul>
+            <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+              {WAYS.map((way, i) => (
+                <div key={way.title} className="flex gap-4">
+                  <span aria-hidden className="font-display text-3xl italic leading-none text-champagne">{i + 1}</span>
+                  <div>
+                    <dt className="text-xs font-semibold uppercase tracking-[0.22em] text-ink">{way.title}</dt>
+                    <dd className="mt-1.5 text-sm leading-relaxed text-ink-muted">{way.text}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-8 flex items-center gap-3 text-sm text-ink-muted">
+              <span aria-hidden className="h-px w-6 bg-gold" />
+              Same conversation either way, saved for this restaurant.
+            </p>
           </Reveal>
           <LemonSlice className="animate-float-slow absolute -bottom-24 right-6 hidden size-24 text-[#c9a33a]/70 lg:block" />
         </div>
@@ -58,6 +64,7 @@ export function AssistantSection() {
           </div>
         </Reveal>
       </Container>
+      <NextStep to="how-it-works" label="The whole experience" />
     </section>
   );
 }
@@ -65,7 +72,7 @@ export function AssistantSection() {
 async function AssistantWithData() {
   try {
     const restaurants = await getAssistantRestaurants();
-    return restaurants.length ? <LiveAsk restaurants={restaurants} examples={EXAMPLES} orbSize={128} /> : <LiveAskPlaceholder offline />;
+    return restaurants.length ? <JourneyAssistant restaurants={restaurants} /> : <LiveAskPlaceholder offline />;
   } catch {
     return <LiveAskPlaceholder offline />;
   }

@@ -255,8 +255,8 @@ function WholeBurgerPanel({ onClose, onSelect }: { onClose: () => void; onSelect
         ))}
       </ol>
       <p className="mt-4 text-xs leading-relaxed text-[#5e5650]">{BURGER_NOTE}</p>
-      <a href="#intelligence" onClick={onClose} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#29221d] px-5 py-2.5 text-sm font-semibold text-[#fbf7f0] transition-colors hover:bg-[#8e4429]">
-        See real dishes, read by MenuMind
+      <a href="#restaurants" onClick={onClose} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#29221d] px-5 py-2.5 text-sm font-semibold text-[#fbf7f0] transition-colors hover:bg-[#8e4429]">
+        Choose a restaurant, read real dishes
         <ArrowDown className="size-4" aria-hidden />
       </a>
     </PanelShell>

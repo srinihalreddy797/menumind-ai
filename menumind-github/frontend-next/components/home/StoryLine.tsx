@@ -2,15 +2,20 @@
 
 import { useEffect, useRef, type ComponentType, type SVGProps } from "react";
 
-import { BowlSketch, LensSketch, OrderSketch, QrSketch } from "@/components/art/Sketches";
+import { AskSketch, BowlSketch, LensSketch, QrSketch } from "@/components/art/Sketches";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
 const STAGES: Stage[] = [
-  { n: "01", title: "Scan", text: "Scan the QR code on your table. The restaurant's own menu opens, with nothing to install.", Icon: QrSketch },
-  { n: "02", title: "Discover", text: "Explore every available dish, filtered by what you eat, what you avoid and how much heat you like.", Icon: BowlSketch },
-  { n: "03", title: "Understand", text: "See ingredients, spice and allergens for each dish, or simply ask MenuMind out loud.", Icon: LensSketch },
-  { n: "04", title: "Order", text: "Gather your choices into an order and make an informed decision before the first bite.", Icon: OrderSketch },
+  {
+    n: "01",
+    title: "Choose a restaurant",
+    text: "Scan the QR code on your table, or pick the restaurant here. Its own menu opens, with nothing to install.",
+    Icon: QrSketch,
+  },
+  { n: "02", title: "Explore its menu", text: "Browse that restaurant's dishes, filtered by what you eat, what you avoid and how much heat you like.", Icon: BowlSketch },
+  { n: "03", title: "Understand every dish", text: "Ingredients, spice, allergens, diet and calories, exactly as the menu lists them. Gaps are shown, never guessed.", Icon: LensSketch },
+  { n: "04", title: "Ask MenuMind before ordering", text: "Type or speak a question. MenuMind answers from that menu, then you order with confidence.", Icon: AskSketch },
 ];
 
 /**

@@ -93,7 +93,7 @@ export function HomeHero() {
 
       {/* Quiet scroll cue (desktop, where the hero fills the screen) */}
       <a
-        href="#intelligence"
+        href="#restaurants"
         className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a4e33] transition-colors hover:text-ink lg:flex"
       >
         <span>Scroll</span>
