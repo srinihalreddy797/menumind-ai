@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { Explorer } from "@/components/home/Explorer";
+import { Cloud, SkyPlane } from "@/components/home/SkyPlane";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -70,13 +70,18 @@ export function StoryLine() {
         const scroll = { trigger: root, start: "top 65%", end: "bottom 75%", scrub: 0.6 };
         gsap.fromTo(line, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: scroll });
 
-        // The explorer walks at the tip of the drawn road (same scroll timing) and checks a map at each stop.
+        // A plane flies at the tip of the drawn road (same scroll timing), banking into the curves.
+        // Clouds sit on the road between the steps and part as it flies through them.
         const track = guide.current;
-        const walker = traveller.current;
-        if (track && walker) {
-          const figure = walker.querySelector<SVGElement>("[data-figure]")!;
-          const stickLayer = walker.querySelector<SVGElement>("[data-walk]")!;
-          const mapLayer = walker.querySelector<SVGElement>("[data-map]")!;
+        const flyer = traveller.current;
+        if (track && flyer) {
+          const planeArt = flyer.querySelector<SVGElement>("[data-plane]")!;
+          const clouds = Array.from(root.querySelectorAll<HTMLElement>("[data-cloud]")).map((el) => ({
+            el,
+            left: el.querySelector<SVGElement>('[data-half="l"]')!,
+            right: el.querySelector<SVGElement>('[data-half="r"]')!,
+            at: 0,
+          }));
           // Geometry depends on the section's size: re-measure whenever the road is redrawn.
           let measuredFor = "";
           let total = 0;
@@ -103,38 +108,43 @@ export function StoryLine() {
               }
               return best;
             });
+            // One cloud halfway between each pair of steps, and one after the last.
+            const spots = [...stops.slice(1).map((s, i) => (stops[i] + s) / 2), Math.min(0.985, stops.at(-1)! + 0.06)];
+            clouds.forEach((cloud, i) => {
+              cloud.at = spots[i] ?? 2;
+              const pt = track.getPointAtLength(Math.min(1, cloud.at) * total);
+              cloud.el.style.left = `${pt.x - 80}px`;
+              cloud.el.style.top = `${pt.y - 52}px`;
+              cloud.el.style.opacity = "1"; // hidden until placed on the road
+            });
           };
           const nodeDots = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
-          let facing = 1;
-          let lastP = 0;
-          let stopWalking: ReturnType<typeof setTimeout> | undefined;
+          let angle = 90;
+          let upright = 1;
           const place = (p: number) => {
             measure();
             const at = track.getPointAtLength(p * total);
             const ahead = track.getPointAtLength(Math.min(total, p * total + 4));
             const behind = track.getPointAtLength(Math.max(0, p * total - 4));
-            // Face the way the road runs (scrolling back walks him back), with a little
-            // hysteresis so near-vertical stretches don't make him flicker left and right.
-            const dx = (ahead.x - behind.x) * (p >= lastP ? 1 : -1);
-            if (Math.abs(dx) > 1.5) facing = dx > 0 ? 1 : -1;
-            // Near a stop he halts and unfolds the map; then folds it away and walks on.
-            const near = Math.min(...stops.map((s) => Math.abs(p - s)));
-            const open = Math.max(0, 1 - near / 0.035);
-            const openEased = open * open * (3 - 2 * open);
-            walker.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
-            walker.style.transform = `translate(${at.x - 48}px, ${at.y - 87}px) scale(${1 + openEased * 0.15})`;
-            figure.style.transform = `scaleX(${facing})`;
-            stickLayer.style.opacity = String(1 - openEased);
-            mapLayer.style.opacity = String(openEased);
-            mapLayer.style.transform = `scaleX(${0.2 + openEased * 0.8})`;
-            // Legs swing only while he's actually moving, not while reading the map.
-            if (Math.abs(p - lastP) > 0.0004 && openEased < 0.5) {
-              walker.dataset.walking = "";
-              clearTimeout(stopWalking);
-              stopWalking = setTimeout(() => delete walker.dataset.walking, 160);
+            const heading = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
+            // Ease the rotation so tight bends read as banking, not snapping.
+            angle += (((heading - angle + 540) % 360) - 180) * 0.35;
+            // Flying leftwards, mirror the plane so it stays right way up (with hysteresis).
+            const c = Math.cos((angle * Math.PI) / 180);
+            if (c < -0.15) upright = -1;
+            else if (c > 0.15) upright = 1;
+            flyer.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
+            flyer.style.transform = `translate(${at.x - 56}px, ${at.y - 28}px) rotate(${angle}deg)`;
+            planeArt.style.transform = `scaleY(${upright})`;
+            // Clouds part as the plane flies through: halves drift apart and thin out.
+            for (const cloud of clouds) {
+              const t = Math.min(Math.max((p - (cloud.at - 0.035)) / 0.07, 0), 1);
+              const e = t * t * (3 - 2 * t);
+              cloud.left.style.transform = `translate(${-e * 70}px, ${-e * 14}px)`;
+              cloud.right.style.transform = `translate(${e * 70}px, ${e * 10}px)`;
+              cloud.left.style.opacity = cloud.right.style.opacity = String(1 - e * 0.8);
             }
-            lastP = p;
-            // Stops he has reached glow.
+            // Stops the plane has reached glow.
             stops.forEach((s, i) => nodeDots[i]?.toggleAttribute("data-reached", p >= s - 0.01));
           };
           const progress = { p: 0 };
@@ -190,7 +200,10 @@ export function StoryLine() {
             style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
           />
         </svg>
-        <Explorer ref={traveller} />
+        {[1, 0.85, 1.1, 0.9, 1].map((size, i) => (
+          <Cloud key={`cloud-${i}`} size={size} />
+        ))}
+        <SkyPlane ref={traveller} />
         {NODES.map((node, i) => (
           <span
             key={`node-${i}`}

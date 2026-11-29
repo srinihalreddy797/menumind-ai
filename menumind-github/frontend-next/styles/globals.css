@@ -628,31 +628,39 @@ html[data-theme="evening"] .surface {
     0 0 22px 8px rgb(217 135 107 / 0.35);
 }
 
-/* "How it works" explorer: legs swing and the body bobs while walking (components/home/Explorer.tsx). */
-.explorer [data-figure] {
+/* "How it works" sky: clouds the plane flies through (components/home/SkyPlane.tsx). */
+:root {
+  --cloud-fill: #ffffff;
+  --cloud-edge: #e4d8c6;
+}
+html[data-theme="evening"] {
+  --cloud-fill: #2e2620;
+  --cloud-edge: #4a3e34;
+}
+.cloud {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  animation: cloud-drift 11s ease-in-out infinite alternate;
+  filter: drop-shadow(0 8px 14px rgb(80 48 28 / 0.08));
+}
+.cloud:nth-of-type(2n) {
+  animation-duration: 14s;
+  animation-direction: alternate-reverse;
+}
+.cloud [data-half] {
+  transform-box: fill-box;
+  transition: opacity 0.2s linear;
+}
+@keyframes cloud-drift {
+  from { translate: -10px 0; }
+  to { translate: 10px 0; }
+}
+[data-plane] {
   transform-origin: 50% 50%;
-  transition: transform 0.25s ease;
+  transition: transform 0.35s ease;
 }
-.explorer .leg-a,
-.explorer .leg-b {
-  transform-box: view-box;
-  transform-origin: 32px 42px;
-  transition: transform 0.2s ease;
-}
-.explorer[data-walking] .leg-a {
-  animation: explorer-stride 0.45s ease-in-out infinite alternate;
-}
-.explorer[data-walking] .leg-b {
-  animation: explorer-stride 0.45s ease-in-out infinite alternate-reverse;
-}
-.explorer[data-walking] .explorer-body {
-  animation: explorer-bob 0.225s ease-in-out infinite alternate;
-}
-@keyframes explorer-stride {
-  from { transform: rotate(-16deg); }
-  to { transform: rotate(16deg); }
-}
-@keyframes explorer-bob {
-  from { transform: translateY(0); }
-  to { transform: translateY(-1.2px); }
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    display: none;
+  }
 }
