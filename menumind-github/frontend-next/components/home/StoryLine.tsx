@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { PaperPlane } from "@/components/home/PaperPlane";
+import { Explorer } from "@/components/home/Explorer";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -35,7 +35,7 @@ const PATH =
 /**
  * The road redrawn at the section's real pixel size. (Stretching a 1000x1000 drawing with
  * preserveAspectRatio="none" made the drawn line's progress disagree with distance along it,
- * so the paper plane and the line tip drifted apart.)
+ * so the traveller and the line tip drifted apart.)
  */
 function scalePath(d: string, w: number, h: number) {
   return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${((+x * w) / 1000).toFixed(1)} ${((+y * h) / 1000).toFixed(1)}`);
@@ -46,7 +46,7 @@ export function StoryLine() {
   const section = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
   const guide = useRef<SVGPathElement>(null);
-  const plane = useRef<HTMLDivElement>(null);
+  const traveller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = section.current;
@@ -70,12 +70,13 @@ export function StoryLine() {
         const scroll = { trigger: root, start: "top 65%", end: "bottom 75%", scrub: 0.6 };
         gsap.fromTo(line, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: scroll });
 
-        // The paper plane rides the tip of the drawn road (same scroll timing), banking with the curves.
+        // The explorer walks at the tip of the drawn road (same scroll timing) and checks a map at each stop.
         const track = guide.current;
-        const flyer = plane.current;
-        if (track && flyer) {
-          const planeLayer = flyer.querySelector<SVGElement>("[data-plane]")!;
-          const menuLayer = flyer.querySelector<SVGElement>("[data-menu]")!;
+        const walker = traveller.current;
+        if (track && walker) {
+          const figure = walker.querySelector<SVGElement>("[data-figure]")!;
+          const stickLayer = walker.querySelector<SVGElement>("[data-walk]")!;
+          const mapLayer = walker.querySelector<SVGElement>("[data-map]")!;
           // Geometry depends on the section's size: re-measure whenever the road is redrawn.
           let measuredFor = "";
           let total = 0;
@@ -104,30 +105,36 @@ export function StoryLine() {
             });
           };
           const nodeDots = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
-          let angle = 90;
+          let facing = 1;
+          let lastP = 0;
+          let stopWalking: ReturnType<typeof setTimeout> | undefined;
           const place = (p: number) => {
             measure();
-            const w = 1;
-            const h = 1;
             const at = track.getPointAtLength(p * total);
             const ahead = track.getPointAtLength(Math.min(total, p * total + 4));
             const behind = track.getPointAtLength(Math.max(0, p * total - 4));
-            // Heading in screen space (the road's SVG is stretched non-uniformly).
-            const heading = (Math.atan2((ahead.y - behind.y) * h, (ahead.x - behind.x) * w) * 180) / Math.PI;
-            // Ease the rotation a little so tight bends read as banking, not snapping.
-            angle += (((heading - angle + 540) % 360) - 180) * 0.35;
-            // Near a stop the sheet opens into a little menu, standing upright; then refolds.
+            // Face the way the road runs (scrolling back walks him back), with a little
+            // hysteresis so near-vertical stretches don't make him flicker left and right.
+            const dx = (ahead.x - behind.x) * (p >= lastP ? 1 : -1);
+            if (Math.abs(dx) > 1.5) facing = dx > 0 ? 1 : -1;
+            // Near a stop he halts and unfolds the map; then folds it away and walks on.
             const near = Math.min(...stops.map((s) => Math.abs(p - s)));
             const open = Math.max(0, 1 - near / 0.035);
             const openEased = open * open * (3 - 2 * open);
-            const rotation = angle * (1 - openEased);
-            flyer.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
-            flyer.style.transform = `translate(${at.x * w - 32}px, ${at.y * h - 32}px) rotate(${rotation}deg) scale(${1 + openEased * 0.25})`;
-            planeLayer.style.opacity = String(1 - openEased);
-            planeLayer.style.transform = `scaleY(${1 - openEased * 0.7})`;
-            menuLayer.style.opacity = String(openEased);
-            menuLayer.style.transform = `scaleX(${0.3 + openEased * 0.7})`;
-            // Stops the plane has reached glow.
+            walker.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
+            walker.style.transform = `translate(${at.x - 48}px, ${at.y - 87}px) scale(${1 + openEased * 0.15})`;
+            figure.style.transform = `scaleX(${facing})`;
+            stickLayer.style.opacity = String(1 - openEased);
+            mapLayer.style.opacity = String(openEased);
+            mapLayer.style.transform = `scaleX(${0.2 + openEased * 0.8})`;
+            // Legs swing only while he's actually moving, not while reading the map.
+            if (Math.abs(p - lastP) > 0.0004 && openEased < 0.5) {
+              walker.dataset.walking = "";
+              clearTimeout(stopWalking);
+              stopWalking = setTimeout(() => delete walker.dataset.walking, 160);
+            }
+            lastP = p;
+            // Stops he has reached glow.
             stops.forEach((s, i) => nodeDots[i]?.toggleAttribute("data-reached", p >= s - 0.01));
           };
           const progress = { p: 0 };
@@ -183,7 +190,7 @@ export function StoryLine() {
             style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
           />
         </svg>
-        <PaperPlane ref={plane} />
+        <Explorer ref={traveller} />
         {NODES.map((node, i) => (
           <span
             key={`node-${i}`}

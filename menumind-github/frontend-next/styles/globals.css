@@ -627,3 +627,32 @@ html[data-theme="evening"] .surface {
     0 0 0 10px rgb(217 135 107 / 0.25),
     0 0 22px 8px rgb(217 135 107 / 0.35);
 }
+
+/* "How it works" explorer: legs swing and the body bobs while walking (components/home/Explorer.tsx). */
+.explorer [data-figure] {
+  transform-origin: 50% 50%;
+  transition: transform 0.25s ease;
+}
+.explorer .leg-a,
+.explorer .leg-b {
+  transform-box: view-box;
+  transform-origin: 32px 42px;
+  transition: transform 0.2s ease;
+}
+.explorer[data-walking] .leg-a {
+  animation: explorer-stride 0.45s ease-in-out infinite alternate;
+}
+.explorer[data-walking] .leg-b {
+  animation: explorer-stride 0.45s ease-in-out infinite alternate-reverse;
+}
+.explorer[data-walking] .explorer-body {
+  animation: explorer-bob 0.225s ease-in-out infinite alternate;
+}
+@keyframes explorer-stride {
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
+}
+@keyframes explorer-bob {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.2px); }
+}
