@@ -664,3 +664,21 @@ html[data-theme="evening"] {
     display: none;
   }
 }
+
+/* Faint backdrop clouds behind the "How it works" steps. */
+.sky-cloud {
+  opacity: 0.55;
+  animation: cloud-drift 18s ease-in-out infinite alternate;
+}
+.sky-cloud:nth-of-type(odd) {
+  animation-duration: 24s;
+  animation-direction: alternate-reverse;
+}
+html[data-theme="evening"] .sky-cloud {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud {
+    animation: none;
+  }
+}

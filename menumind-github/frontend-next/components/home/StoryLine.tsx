@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { Cloud, SkyPlane } from "@/components/home/SkyPlane";
+import { BackdropCloud, Cloud, SKY, SkyPlane } from "@/components/home/SkyPlane";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -113,12 +113,13 @@ export function StoryLine() {
             clouds.forEach((cloud, i) => {
               cloud.at = spots[i] ?? 2;
               const pt = track.getPointAtLength(Math.min(1, cloud.at) * total);
-              cloud.el.style.left = `${pt.x - 80}px`;
-              cloud.el.style.top = `${pt.y - 52}px`;
+              cloud.el.style.left = `${pt.x - 144}px`;
+              cloud.el.style.top = `${pt.y - 100}px`;
               cloud.el.style.opacity = "1"; // hidden until placed on the road
             });
           };
           const nodeDots = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
+          const sky = Array.from(root.querySelectorAll<HTMLElement>("[data-sky]")).map((el, i) => ({ el, depth: SKY[i]?.depth ?? 0.3 }));
           let angle = 90;
           let upright = 1;
           const place = (p: number) => {
@@ -134,16 +135,18 @@ export function StoryLine() {
             if (c < -0.15) upright = -1;
             else if (c > 0.15) upright = 1;
             flyer.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
-            flyer.style.transform = `translate(${at.x - 56}px, ${at.y - 28}px) rotate(${angle}deg)`;
+            flyer.style.transform = `translate(${at.x - 88}px, ${at.y - 44}px) rotate(${angle}deg)`;
             planeArt.style.transform = `scaleY(${upright})`;
             // Clouds part as the plane flies through: halves drift apart and thin out.
             for (const cloud of clouds) {
               const t = Math.min(Math.max((p - (cloud.at - 0.035)) / 0.07, 0), 1);
               const e = t * t * (3 - 2 * t);
-              cloud.left.style.transform = `translate(${-e * 70}px, ${-e * 14}px)`;
-              cloud.right.style.transform = `translate(${e * 70}px, ${e * 10}px)`;
+              cloud.left.style.transform = `translate(${-e * 140}px, ${-e * 26}px)`;
+              cloud.right.style.transform = `translate(${e * 140}px, ${e * 18}px)`;
               cloud.left.style.opacity = cloud.right.style.opacity = String(1 - e * 0.8);
             }
+            // Backdrop clouds drift up at their own pace for depth.
+            sky.forEach(({ el, depth }) => (el.style.transform = `translateY(${(-p * depth * 260).toFixed(1)}px)`));
             // Stops the plane has reached glow.
             stops.forEach((s, i) => nodeDots[i]?.toggleAttribute("data-reached", p >= s - 0.01));
           };
@@ -200,6 +203,9 @@ export function StoryLine() {
             style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
           />
         </svg>
+        {SKY.map((cloud, i) => (
+          <BackdropCloud key={`sky-${i}`} {...cloud} />
+        ))}
         {[1, 0.85, 1.1, 0.9, 1].map((size, i) => (
           <Cloud key={`cloud-${i}`} size={size} />
         ))}
@@ -219,7 +225,8 @@ export function StoryLine() {
             <div
               key={stage.n}
               data-stage
-              className={left ? "absolute w-[30%] text-right opacity-0" : "absolute w-[30%] opacity-0"}
+              // z-[15]: step text stays above the clouds (the plane, z-20, flies over everything).
+              className={left ? "absolute z-[15] w-[30%] text-right opacity-0" : "absolute z-[15] w-[30%] opacity-0"}
               style={{
                 top: `${NODES[i].y}%`,
                 transform: "translateY(-50%)",
