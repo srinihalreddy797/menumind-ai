@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, type ComponentType, type SVGProps } from "react";
+import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
+import { PaperPlane } from "@/components/home/PaperPlane";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -31,18 +32,34 @@ const PATH =
   "M500 0 C500 40 360 40 360 90 C360 190 640 190 640 290 C640 390 360 390 360 490 " +
   "C360 590 640 590 640 690 C640 790 360 790 360 890 C360 950 420 980 470 1000";
 
+/**
+ * The road redrawn at the section's real pixel size. (Stretching a 1000x1000 drawing with
+ * preserveAspectRatio="none" made the drawn line's progress disagree with distance along it,
+ * so the paper plane and the line tip drifted apart.)
+ */
+function scalePath(d: string, w: number, h: number) {
+  return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${((+x * w) / 1000).toFixed(1)} ${((+y * h) / 1000).toFixed(1)}`);
+}
+
 export function StoryLine() {
+  const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
   const path = useRef<SVGPathElement>(null);
+  const guide = useRef<SVGPathElement>(null);
+  const plane = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = section.current;
     const line = path.current;
     if (!root || !line) return;
+    const observer = new ResizeObserver(() => {
+      if (root.clientWidth && root.clientHeight) setBox({ w: root.clientWidth, h: root.clientHeight });
+    });
+    observer.observe(root);
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       line.style.strokeDashoffset = "0";
       root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => (el.style.opacity = "1"));
-      return;
+      return () => observer.disconnect();
     }
 
     let cleanup = () => {};
@@ -50,11 +67,73 @@ export function StoryLine() {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       gsap.registerPlugin(ScrollTrigger);
       const ctx = gsap.context(() => {
-        gsap.fromTo(
-          line,
-          { strokeDashoffset: 1 },
-          { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: root, start: "top 65%", end: "bottom 75%", scrub: 0.6 } },
-        );
+        const scroll = { trigger: root, start: "top 65%", end: "bottom 75%", scrub: 0.6 };
+        gsap.fromTo(line, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: scroll });
+
+        // The paper plane rides the tip of the drawn road (same scroll timing), banking with the curves.
+        const track = guide.current;
+        const flyer = plane.current;
+        if (track && flyer) {
+          const planeLayer = flyer.querySelector<SVGElement>("[data-plane]")!;
+          const menuLayer = flyer.querySelector<SVGElement>("[data-menu]")!;
+          // Geometry depends on the section's size: re-measure whenever the road is redrawn.
+          let measuredFor = "";
+          let total = 0;
+          let stops: number[] = [];
+          const measure = () => {
+            const key = track.getAttribute("d") ?? "";
+            if (key === measuredFor) return;
+            measuredFor = key;
+            total = track.getTotalLength();
+            const w = root.clientWidth;
+            const h = root.clientHeight;
+            // Where along the road (0..1) each step's stop is: the road point nearest each node.
+            const SAMPLES = 600;
+            stops = NODES.map((node) => {
+              let best = 0;
+              let bestDist = Infinity;
+              for (let i = 0; i <= SAMPLES; i++) {
+                const pt = track.getPointAtLength((i / SAMPLES) * total);
+                const d = (pt.x - (node.x / 100) * w) ** 2 + (pt.y - (node.y / 100) * h) ** 2;
+                if (d < bestDist) {
+                  bestDist = d;
+                  best = i / SAMPLES;
+                }
+              }
+              return best;
+            });
+          };
+          const nodeDots = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
+          let angle = 90;
+          const place = (p: number) => {
+            measure();
+            const w = 1;
+            const h = 1;
+            const at = track.getPointAtLength(p * total);
+            const ahead = track.getPointAtLength(Math.min(total, p * total + 4));
+            const behind = track.getPointAtLength(Math.max(0, p * total - 4));
+            // Heading in screen space (the road's SVG is stretched non-uniformly).
+            const heading = (Math.atan2((ahead.y - behind.y) * h, (ahead.x - behind.x) * w) * 180) / Math.PI;
+            // Ease the rotation a little so tight bends read as banking, not snapping.
+            angle += (((heading - angle + 540) % 360) - 180) * 0.35;
+            // Near a stop the sheet opens into a little menu, standing upright; then refolds.
+            const near = Math.min(...stops.map((s) => Math.abs(p - s)));
+            const open = Math.max(0, 1 - near / 0.035);
+            const openEased = open * open * (3 - 2 * open);
+            const rotation = angle * (1 - openEased);
+            flyer.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
+            flyer.style.transform = `translate(${at.x * w - 32}px, ${at.y * h - 32}px) rotate(${rotation}deg) scale(${1 + openEased * 0.25})`;
+            planeLayer.style.opacity = String(1 - openEased);
+            planeLayer.style.transform = `scaleY(${1 - openEased * 0.7})`;
+            menuLayer.style.opacity = String(openEased);
+            menuLayer.style.transform = `scaleX(${0.3 + openEased * 0.7})`;
+            // Stops the plane has reached glow.
+            stops.forEach((s, i) => nodeDots[i]?.toggleAttribute("data-reached", p >= s - 0.01));
+          };
+          const progress = { p: 0 };
+          place(0);
+          gsap.to(progress, { p: 1, ease: "none", scrollTrigger: scroll, onUpdate: () => place(progress.p) });
+        }
         root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => {
           gsap.fromTo(
             el,
@@ -80,18 +159,21 @@ export function StoryLine() {
       }, root);
       cleanup = () => ctx.revert();
     })();
-    return () => cleanup();
+    return () => {
+      observer.disconnect();
+      cleanup();
+    };
   }, []);
 
   return (
     <>
       {/* Desktop: a drawn path wanders through the four stages */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
-        <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
-          <path d={PATH} fill="none" stroke="var(--color-champagne)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 6" />
+        <svg viewBox={`0 0 ${box.w} ${box.h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
+          <path ref={guide} d={scalePath(PATH, box.w, box.h)} fill="none" stroke="var(--color-champagne)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 6" />
           <path
             ref={path}
-            d={PATH}
+            d={scalePath(PATH, box.w, box.h)}
             pathLength={1}
             fill="none"
             stroke="var(--color-accent)"
@@ -101,11 +183,13 @@ export function StoryLine() {
             style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
           />
         </svg>
+        <PaperPlane ref={plane} />
         {NODES.map((node, i) => (
           <span
             key={`node-${i}`}
             aria-hidden
-            className="absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-[6px] ring-bg"
+            data-node
+            className="story-node absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-[6px] ring-bg"
             style={{ left: `${node.x}%`, top: `${node.y}%` }}
           />
         ))}

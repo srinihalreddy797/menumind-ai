@@ -613,3 +613,17 @@ html[data-theme="evening"] .surface {
     color-scheme: light;
   }
 }
+
+/* "How it works": a stop glows once the paper plane reaches it. */
+.story-node {
+  transition:
+    transform 0.5s var(--ease-out-expo),
+    box-shadow 0.5s ease;
+}
+.story-node[data-reached] {
+  transform: translate(-50%, -50%) scale(1.5);
+  box-shadow:
+    0 0 0 6px var(--color-bg),
+    0 0 0 10px rgb(217 135 107 / 0.25),
+    0 0 22px 8px rgb(217 135 107 / 0.35);
+}
