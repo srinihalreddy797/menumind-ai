@@ -14,7 +14,7 @@ export type RestaurantSection = {
 
 export const RESTAURANT_SECTIONS: RestaurantSection[] = [
   { key: "overview", label: "Overview", path: "", icon: House, available: true },
-  { key: "menu", label: "Menu", path: "/menu", alsoMatches: ["/dish", "/identify"], icon: BookOpen, available: true },
+  { key: "menu", label: "Menu", path: "/menu", alsoMatches: ["/dish", "/identify", "/compare"], icon: BookOpen, available: true },
   { key: "chat", label: "Ask", path: "/chat", icon: Sparkles, available: true },
   { key: "order", label: "Order", path: "/order", icon: ShoppingBag, available: true },
 ];

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { ChatView } from "@/components/chat/ChatView";
+import { toDishRef } from "@/lib/chat/dishMentions";
 import { buildSuggestions } from "@/lib/chat/suggestions";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
 
@@ -24,6 +25,7 @@ export default async function ChatPage({
       restaurantName={menu.restaurant_name}
       suggestions={buildSuggestions(menu.items)}
       initialDraft={draft}
+      dishes={menu.items.map(toDishRef)}
     />
   );
 }

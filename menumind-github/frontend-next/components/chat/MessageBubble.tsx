@@ -5,6 +5,7 @@ import { CircleAlert, RotateCcw } from "lucide-react";
 
 import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
 import { Markdown } from "@/components/chat/Markdown";
+import type { DishRef } from "@/lib/chat/dishMentions";
 import type { ChatMessage } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -13,11 +14,13 @@ export function MessageBubble({
   errorText,
   onRetry,
   retryDisabled,
+  dishes,
 }: {
   message: ChatMessage;
   errorText?: string;
   onRetry?: () => void;
   retryDisabled?: boolean;
+  dishes?: DishRef[];
 }) {
   const isUser = message.role === "user";
   const failed = isUser && (message.status === "error" || message.status === "cancelled");
@@ -66,7 +69,7 @@ export function MessageBubble({
           <AssistantAvatar className="mt-0.5" />
           <div className="answer-reveal min-w-0 max-w-[92%] flex-1 pt-1 sm:max-w-[85%]">
             <span className="sr-only">MenuMind said: </span>
-            <Markdown source={message.content} />
+            <Markdown source={message.content} dishes={dishes} />
           </div>
         </>
       )}

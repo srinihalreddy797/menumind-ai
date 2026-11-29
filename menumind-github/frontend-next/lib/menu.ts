@@ -107,3 +107,43 @@ export function describeSpiceRange(spiceRange: MenuSummary["spiceRange"]): strin
   const high = SPICE_LABEL[spiceBand(spiceRange.max)!];
   return low === high ? low : `${low} to ${high.toLowerCase()}`;
 }
+
+export type MenuHighlights = {
+  vegCount: number;
+  dishCount: number;
+  /** Allergens any dish lists, most common first. */
+  allergens: string[];
+  /** Dishes whose allergen list is empty (not listed: not the same as allergen-free). */
+  noAllergensListed: number;
+  mildest: Dish | null;
+  hottest: Dish | null;
+};
+
+/** Dietary facts across a whole menu, computed only from fields the menu lists. */
+export function menuHighlights(items: Dish[]): MenuHighlights {
+  const counts = new Map<string, number>();
+  for (const dish of items) {
+    for (const allergen of new Set(dish.allergens.map((a) => a.trim().toLowerCase()).filter(Boolean))) {
+      counts.set(allergen, (counts.get(allergen) ?? 0) + 1);
+    }
+  }
+  const spiced = items.filter((d) => typeof d.spice_level === "number").sort((a, b) => a.spice_level! - b.spice_level!);
+  const mildest = spiced[0] ?? null;
+  const hottest = spiced.length > 1 && spiced.at(-1)!.spice_level! > mildest!.spice_level! ? spiced.at(-1)! : null;
+  return {
+    vegCount: items.filter((d) => dietKind(d) === "veg").length,
+    dishCount: items.length,
+    allergens: [...counts].sort((a, b) => b[1] - a[1]).map(([name]) => name),
+    noAllergensListed: items.filter((d) => d.allergens.length === 0).length,
+    mildest,
+    hottest,
+  };
+}
+
+/** Plain-language feel of each heat band (a description of the band, not of any dish). */
+export const SPICE_FEEL: Record<SpiceBand, string> = {
+  none: "No heat at all.",
+  mild: "A gentle warmth that most people enjoy.",
+  medium: "Warm, noticeable heat.",
+  spicy: "Properly hot: the heat builds as you eat.",
+};

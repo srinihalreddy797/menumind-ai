@@ -20,11 +20,11 @@ const CAPABILITIES = [
 
 export function HomeHero() {
   return (
-    <section className="relative isolate overflow-hidden bg-[#eae0d2] pb-16 pt-28 sm:pt-32 lg:min-h-[100svh] lg:pb-24">
+    <section className="relative isolate overflow-hidden bg-[var(--hero-bg)] pb-16 pt-28 sm:pt-32 lg:min-h-[100svh] lg:pb-24">
       {/* Warm editorial environment: tonal light, caramel glow behind the burger, paper grain, soft fade into the page. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_12%_18%,#f2ebdd_0%,transparent_60%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_74%_52%,rgba(217,191,165,0.75)_0%,rgba(217,191,165,0.25)_28%,transparent_52%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_12%_18%,var(--hero-glow)_0%,transparent_60%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_74%_52%,var(--hero-halo)_0%,var(--hero-halo-soft)_28%,transparent_52%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_90%_50%_at_50%_110%,rgba(185,97,67,0.08)_0%,transparent_70%)]" />
         <div className="absolute inset-0 opacity-[0.07] mix-blend-multiply" style={{ backgroundImage: PAPER }} />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
@@ -32,7 +32,7 @@ export function HomeHero() {
       <Container className="grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-6">
         <div className="relative z-10 max-w-2xl">
           <Reveal trigger="load">
-            <p className="eyebrow !text-[#8a4e33]">MenuMind AI · your dining companion</p>
+            <p className="eyebrow !text-[var(--hero-accent)]">MenuMind AI · your dining companion</p>
           </Reveal>
 
           {/* Fluid size (no jumps between breakpoints); each line stays on one line at every width. */}
@@ -94,10 +94,10 @@ export function HomeHero() {
       {/* Quiet scroll cue (desktop, where the hero fills the screen) */}
       <a
         href="#how-it-works"
-        className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-[#8a4e33] transition-colors hover:text-ink lg:flex"
+        className="group absolute bottom-6 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-[var(--hero-accent)] transition-colors hover:text-ink lg:flex"
       >
         <span>Scroll</span>
-        <span aria-hidden className="relative h-10 w-px overflow-hidden bg-[#8a4e33]/25">
+        <span aria-hidden className="relative h-10 w-px overflow-hidden bg-[var(--hero-accent)]/25">
           <span className="scroll-cue-bead absolute inset-x-0 top-0 h-4 bg-gradient-to-b from-transparent to-[#b96143]" />
         </span>
         <span className="sr-only">to the next section</span>

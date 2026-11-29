@@ -1,15 +1,19 @@
-import { ArrowDown, ArrowUpRight, Camera, MessageCircle } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Camera, Columns2, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { ViewTransition } from "react";
 
 import { ContourLines } from "@/components/art/ContourLines";
 import { Chili, LemonSlice } from "@/components/art/Sketches";
 import { DishGallery } from "@/components/home/DishGallery";
+import { MenuAtGlance } from "@/components/menu/MenuAtGlance";
+import { RecentlyViewed } from "@/components/menu/RecentlyViewed";
+import { PreferencesButton } from "@/components/preferences/PreferencesButton";
 import { SectionIntro } from "@/components/home/SectionIntro";
 import { LiveAsk } from "@/components/landing/LiveAsk";
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { toDishRef } from "@/lib/chat/dishMentions";
 import { buildSuggestions } from "@/lib/chat/suggestions";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
 import { describeSpiceRange, summarizeMenu } from "@/lib/menu";
@@ -28,7 +32,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
   const hasDishes = menu.items.length > 0;
   // The assistant here knows exactly one restaurant; its suggestions come from this menu.
   const assistant = [
-    { restaurant_id: menu.restaurant_id, restaurant_name: menu.restaurant_name, suggestions: buildSuggestions(menu.items, 5) },
+    { restaurant_id: menu.restaurant_id, restaurant_name: menu.restaurant_name, suggestions: buildSuggestions(menu.items, 5), dishes: menu.items.map(toDishRef) },
   ];
 
   const stats = [
@@ -81,6 +85,11 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
             Identify a dish by photo
           </Link>
         </Reveal>
+
+        <div className="mt-12 flex flex-col gap-10">
+          <MenuAtGlance items={menu.items} />
+          <RecentlyViewed restaurantId={menu.restaurant_id} dishes={assistant[0].dishes} />
+        </div>
       </Container>
 
       {/* 01 · The menu */}
@@ -98,6 +107,15 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
             >
               Every dish {menu.restaurant_name} serves. Open one for its ingredients, spice, allergens and nutrition.
             </SectionIntro>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <PreferencesButton align="right" />
+            <Link
+              href={restaurantHref(menu.restaurant_id, "/compare")}
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-gold"
+            >
+              <Columns2 className="size-4" aria-hidden />
+              Compare
+            </Link>
             <Link
               href={restaurantHref(menu.restaurant_id, "/menu")}
               className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink"
@@ -107,6 +125,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
               </span>
               <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
             </Link>
+            </div>
           </div>
           <div className="mt-14 sm:mt-20">
             {hasDishes ? (

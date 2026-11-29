@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/Logo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
@@ -17,6 +18,7 @@ const LINKS = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#restaurants", label: "Restaurants" },
   { href: "/#assistant", label: "Assistant" },
+  { href: "/about", label: "About" },
 ];
 
 /** Which home-page section is currently under the reading line (null when none / not on home). */
@@ -24,7 +26,7 @@ function useActiveSection(enabled: boolean) {
   const [active, setActive] = useState<string | null>(null);
   useEffect(() => {
     if (!enabled) return setActive(null);
-    const ids = LINKS.map((l) => l.href.split("#")[1]);
+    const ids = LINKS.map((l) => l.href.split("#")[1]).filter((id): id is string => Boolean(id));
     const sections = ids.map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
     const visible = new Set<string>();
     const observer = new IntersectionObserver(
@@ -45,7 +47,8 @@ export function SiteHeader() {
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
-  const active = useActiveSection(usePathname() === "/");
+  const pathname = usePathname();
+  const active = useActiveSection(pathname === "/");
 
   useEffect(() => {
     let lastY = window.scrollY;
@@ -93,12 +96,13 @@ export function SiteHeader() {
 
           <nav aria-label="Primary" className="hidden items-center md:flex lg:gap-1">
             {LINKS.map((link) => {
-              const current = active === link.href.split("#")[1];
+              const page = !link.href.includes("#") && pathname === link.href;
+              const current = page || active === link.href.split("#")[1];
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  aria-current={current ? "location" : undefined}
+                  aria-current={page ? "page" : current ? "location" : undefined}
                   className={cn(
                     "group relative whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors duration-300 lg:px-4",
                     current ? "text-ink" : "text-ink-muted hover:text-ink",
@@ -118,6 +122,7 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <ButtonLink href="/scan" size="sm" className="group hidden whitespace-nowrap sm:inline-flex">
               <ScanQrIcon />
               Scan table QR

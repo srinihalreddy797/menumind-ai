@@ -3,6 +3,7 @@ import { Allura, Cormorant_Garamond, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/Providers";
+import { THEME_SCRIPT } from "@/components/ui/ThemeToggle";
 
 import "@/styles/globals.css";
 
@@ -44,7 +45,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${signature.variable}`}>
+    // The theme attribute is set by THEME_SCRIPT before React hydrates, hence suppressHydrationWarning.
+    <html lang="en" className={`${display.variable} ${sans.variable} ${signature.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>
         <a
           href="#main"

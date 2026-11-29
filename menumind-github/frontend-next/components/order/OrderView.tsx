@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BookOpen, CircleAlert, Info, LoaderCircle } from "lucide-react";
+import { BookOpen, CircleAlert, Info, LoaderCircle, Minus, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -17,6 +17,7 @@ import { dietKind } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
 import { cleanTable } from "@/lib/qr";
 import type { Dish } from "@/lib/types";
+import { splitBill } from "@/lib/split";
 import { formatPrice } from "@/lib/utils";
 
 const NOTE_MAX = 300;
@@ -29,6 +30,7 @@ export function OrderView({ restaurantId, menu }: { restaurantId: string; menu: 
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [people, setPeople] = useState(1);
 
   useEffect(() => {
     if (scannedTable) setTable((current) => current || scannedTable);
@@ -178,6 +180,46 @@ export function OrderView({ restaurantId, menu }: { restaurantId: string; menu: 
           </div>
           <p className="text-xs text-ink-faint">Taxes and service charges, if any, are added by the restaurant.</p>
         </dl>
+
+        {/* Table split: worked out on this device only, from the menu prices above. */}
+        <div className="rounded-2xl bg-surface-2/70 p-4">
+          <div className="flex items-center justify-between gap-3 text-sm text-ink">
+            <span>Split between</span>
+            <span className="flex items-center gap-1 rounded-full bg-surface p-1 shadow-[0_0_0_1px_var(--color-line)]">
+              <button
+                type="button"
+                onClick={() => setPeople((n) => Math.max(1, n - 1))}
+                disabled={people <= 1}
+                aria-label="One person fewer"
+                className="grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 disabled:opacity-30"
+              >
+                <Minus className="size-3.5" aria-hidden />
+              </button>
+              <span className="w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+                {people}
+                <span className="sr-only"> {people === 1 ? "person" : "people"}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setPeople((n) => Math.min(20, n + 1))}
+                disabled={people >= 20}
+                aria-label="One more person"
+                className="grid size-8 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 disabled:opacity-30"
+              >
+                <Plus className="size-3.5" aria-hidden />
+              </button>
+            </span>
+          </div>
+          {people > 1 && (
+            <p className="mt-3 flex items-baseline justify-between text-sm text-ink-muted" aria-live="polite">
+              {people} people
+              <span>
+                <span className="font-display text-2xl tabular-nums text-ink">{formatPrice(splitBill(subtotal, people))}</span> each
+              </span>
+            </p>
+          )}
+          <p className="mt-2 text-[11px] text-ink-faint">Rounded up to the rupee, before any taxes or service charge.</p>
+        </div>
 
         {unavailable.length > 0 && (
           <p role="alert" className="flex gap-2 rounded-2xl bg-danger/10 p-3 text-sm text-ink">

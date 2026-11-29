@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
+import { FollowUps } from "@/components/chat/FollowUps";
 import { Steam } from "@/components/chat/Steam";
 import { Markdown } from "@/components/chat/Markdown";
 import { VoiceOrb, type VoiceState } from "@/components/voice/VoiceOrb";
@@ -288,9 +289,23 @@ export function LiveAsk({
                     </span>
                   </p>
                 ) : lastReply ? (
-                  <div className="answer-reveal max-h-64 overflow-y-auto pr-1 [&_p]:text-sm [&_li]:text-sm">
-                    <Markdown source={lastReply.content} />
-                  </div>
+                  <>
+                    {/* Scrolls when long, so the hover photo previews are left to the full chat. */}
+                    <div className="answer-reveal max-h-64 overflow-y-auto pr-1 [&_.mention-preview]:hidden [&_li]:text-sm [&_p]:text-sm">
+                      <Markdown source={lastReply.content} dishes={restaurant?.dishes} />
+                    </div>
+                    {!chat.pending && (
+                      <FollowUps
+                        key={lastReply.id}
+                        question={lastUser.content}
+                        answer={lastReply.content}
+                        dishes={restaurant?.dishes ?? []}
+                        onPick={ask}
+                        disabled={voiceBusy}
+                        className="mt-4"
+                      />
+                    )}
+                  </>
                 ) : (
                   <p className="pt-1 text-sm text-ink-muted">Stopped.</p>
                 )}

@@ -6,23 +6,28 @@ import { useEffect, useRef, useState } from "react";
 
 import { ChatEmptyState } from "@/components/chat/ChatEmptyState";
 import { Composer } from "@/components/chat/Composer";
+import { FollowUps } from "@/components/chat/FollowUps";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
 import { Container } from "@/components/ui/Container";
 import { VoicePanel } from "@/components/voice/VoicePanel";
 import { useChat } from "@/hooks/useChat";
 import { useVoiceAssistant } from "@/hooks/useVoiceAssistant";
+import type { DishRef } from "@/lib/chat/dishMentions";
 
 export function ChatView({
   restaurantId,
   restaurantName,
   suggestions,
   initialDraft = "",
+  dishes = [],
 }: {
   restaurantId: string;
   restaurantName: string;
   suggestions: string[];
   initialDraft?: string;
+  /** This menu, so answers can link dish names and suggest follow-ups. */
+  dishes?: DishRef[];
 }) {
   const chat = useChat(restaurantId);
   const voice = useVoiceAssistant(chat);
@@ -41,6 +46,8 @@ export function ChatView({
   }
   const firstScroll = useRef(true);
   const hasMessages = chat.messages.length > 0;
+  const lastMessage = chat.messages.at(-1);
+  const lastQuestion = lastMessage?.role === "assistant" ? chat.messages.findLast((m) => m.role === "user") : undefined;
 
   // Keep the newest message in view; jump (not glide) when restoring a saved conversation.
   useEffect(() => {
@@ -86,10 +93,21 @@ export function ChatView({
                   errorText={chat.error?.messageId === message.id ? chat.error.text : undefined}
                   onRetry={() => void chat.retry(message.id)}
                   retryDisabled={chat.pending}
+                  dishes={dishes}
                 />
               ))}
               <AnimatePresence>{chat.pending && <ThinkingIndicator key="thinking" />}</AnimatePresence>
             </ol>
+            {!chat.pending && lastMessage && lastQuestion && (
+              <FollowUps
+                key={lastMessage.id}
+                question={lastQuestion.content}
+                answer={lastMessage.content}
+                dishes={dishes}
+                onPick={(q) => void chat.send(q)}
+                className="mt-5 pl-11"
+              />
+            )}
           </>
         )}
         <div ref={endRef} className="h-px" />

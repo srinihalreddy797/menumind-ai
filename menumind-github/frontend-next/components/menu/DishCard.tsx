@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { DietMarker } from "@/components/menu/DietMarker";
 import { DishVisual } from "@/components/menu/DishVisual";
+import { FitBadge } from "@/components/preferences/FitBadge";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { AddToOrderButton } from "@/components/order/AddToOrderButton";
 import { DISH_PHOTO_SIZES } from "@/lib/imagery";
@@ -26,8 +27,9 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
           transitionName={dishTransitionName(dish.restaurant_id, dish.dish_id)}
           imageClassName="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
+        <FitBadge dish={dish} className="absolute left-3 top-3" />
         {dish.category && (
-          <span className="absolute bottom-3 left-4 rounded-full bg-white/80 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
+          <span className="absolute bottom-3 left-4 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
             {dish.category}
           </span>
         )}

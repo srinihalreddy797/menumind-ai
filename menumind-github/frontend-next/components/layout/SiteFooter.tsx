@@ -24,6 +24,11 @@ export function SiteFooter() {
               Print table QR codes
             </Link>
           </p>
+          <p className="mt-3">
+            <Link href="/about" className="text-gold underline-offset-4 hover:underline">
+              How MenuMind works
+            </Link>
+          </p>
           <p className="mt-3">© {new Date().getFullYear()} MenuMind AI</p>
         </div>
       </Container>

@@ -1,10 +1,11 @@
-import { Camera } from "lucide-react";
+import { Camera, Columns2 } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ButtonLink } from "@/components/ui/Button";
 import { restaurantHref } from "@/lib/navigation";
 
 import { MenuBrowser } from "@/components/menu/MenuBrowser";
+import { PreferencesButton } from "@/components/preferences/PreferencesButton";
 import { Container } from "@/components/ui/Container";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
 import { filtersFromParams } from "@/lib/menuFilters";
@@ -35,10 +36,17 @@ export default async function MenuPage({
               {menu.restaurant_name}
             </h1>
           </div>
-          <ButtonLink href={restaurantHref(menu.restaurant_id, "/identify")} variant="secondary" className="self-start sm:self-auto">
-            <Camera className="size-4" aria-hidden />
-            Identify a dish by photo
-          </ButtonLink>
+          <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+            <PreferencesButton align="right" />
+            <ButtonLink href={restaurantHref(menu.restaurant_id, "/compare")} variant="ghost">
+              <Columns2 className="size-4" aria-hidden />
+              Compare
+            </ButtonLink>
+            <ButtonLink href={restaurantHref(menu.restaurant_id, "/identify")} variant="secondary">
+              <Camera className="size-4" aria-hidden />
+              Identify a dish by photo
+            </ButtonLink>
+          </div>
         </div>
         <MenuBrowser
           items={menu.items}

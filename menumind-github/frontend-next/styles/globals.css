@@ -94,7 +94,7 @@
 @layer components {
   /* Floating panel: translucent white with a hairline edge and soft daylight shadow. */
   .glass {
-    background-color: rgb(255 255 255 / 0.78);
+    background-color: color-mix(in srgb, var(--color-surface) 78%, transparent);
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
     box-shadow:
@@ -534,5 +534,82 @@ body::after {
 @media print {
   body::after {
     display: none;
+  }
+}
+
+/* ---------- Heat scale (components/menu/ChiliScale.tsx): chillies fill up to the level ---------- */
+.chili-fill {
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+  animation: chili-fill 1.4s var(--ease-out-expo) 0.3s both;
+}
+@keyframes chili-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+/* ---------- Evening theme (components/ui/ThemeToggle.tsx) ----------
+   Warm charcoal instead of ivory, same terracotta and gold. Only token values change,
+   so every component follows. Text colours keep >= 4.5:1 on bg and surfaces. */
+:root {
+  --hero-bg: #eae0d2;
+  --hero-glow: #f2ebdd;
+  --hero-halo: rgba(217, 191, 165, 0.75);
+  --hero-halo-soft: rgba(217, 191, 165, 0.25);
+  --hero-accent: #8a4e33;
+}
+
+html[data-theme="evening"] {
+  color-scheme: dark;
+  --color-bg: #17130f;
+  --color-surface: #211b16;
+  --color-surface-2: #2a231d;
+  --color-surface-3: #352c25;
+  --color-line: #3a3028;
+  --color-ink: #f3ece2;
+  --color-ink-muted: #c9beb0;
+  --color-ink-faint: #a89c8e;
+  --color-accent: #d9876b;
+  --color-champagne: #7a674b;
+  --color-wine: #c46f50;
+  --color-wine-deep: #a85a3e;
+  --color-wine-bright: #e0937a;
+  --color-amber: #dba07c;
+  --color-gold: #e8977a;
+  --color-gold-soft: #d9876b;
+  --color-veg: #6cc08a;
+  --color-nonveg: #e8735f;
+  --color-danger: #ec7a64;
+
+  --hero-bg: #1c1612;
+  --hero-glow: #2a2019;
+  --hero-halo: rgba(150, 95, 60, 0.34);
+  --hero-halo-soft: rgba(150, 95, 60, 0.1);
+  --hero-accent: #dba07c;
+}
+html[data-theme="evening"] ::selection {
+  background: rgb(217 135 107 / 0.4);
+}
+html[data-theme="evening"] body::after {
+  background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.35) 100%);
+}
+html[data-theme="evening"] .skeleton {
+  background: linear-gradient(100deg, rgb(255 255 255 / 0.04) 30%, rgb(255 255 255 / 0.09) 50%, rgb(255 255 255 / 0.04) 70%);
+  background-size: 200% 100%;
+}
+html[data-theme="evening"] .surface {
+  box-shadow:
+    0 0 0 1px var(--color-line),
+    0 24px 48px -36px rgb(0 0 0 / 0.6);
+}
+/* Lighter terracotta sweep so headline accents stay readable on charcoal. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  html[data-theme="evening"] .text-shine {
+    background-image: linear-gradient(100deg, #e8977a 0%, #e8977a 38%, #f0ae92 45%, #f8d0bd 50%, #f0ae92 55%, #e8977a 62%, #e8977a 100%);
+  }
+}
+@media print {
+  html[data-theme="evening"] {
+    color-scheme: light;
   }
 }

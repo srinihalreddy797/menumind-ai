@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/Logo";
 import { useCart } from "@/components/order/CartProvider";
 import { Container } from "@/components/ui/Container";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useTableNumber } from "@/hooks/useTableNumber";
 import { RESTAURANT_SECTIONS, restaurantHref, type RestaurantSection } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
@@ -64,7 +65,9 @@ export function RestaurantNav({
                 layout="desktop"
               />
             ))}
+            <ThemeToggle className="ml-1" />
           </nav>
+          <ThemeToggle className="md:hidden" />
         </Container>
       </header>
 

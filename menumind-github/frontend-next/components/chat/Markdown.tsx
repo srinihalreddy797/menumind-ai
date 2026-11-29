@@ -1,5 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
+import { DishMention } from "@/components/chat/DishMention";
+import { splitMentions, type DishRef } from "@/lib/chat/dishMentions";
+
 /**
  * Minimal Markdown renderer for assistant replies.
  *
@@ -57,13 +60,27 @@ function parseBlocks(source: string): Block[] {
 
 const INLINE = /(\*\*[^*]+\*\*|__[^_]+__|`[^`]+`|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
 
-function renderInline(text: string): ReactNode[] {
+/** Plain text with any dish from this menu turned into a link. */
+function linkDishes(text: string, dishes: DishRef[] | undefined): ReactNode {
+  if (!dishes?.length) return text;
+  return splitMentions(text, dishes).map((seg, i) =>
+    seg.dish ? (
+      <DishMention key={i} dish={seg.dish}>
+        {seg.text}
+      </DishMention>
+    ) : (
+      <Fragment key={i}>{seg.text}</Fragment>
+    ),
+  );
+}
+
+function renderInline(text: string, dishes?: DishRef[]): ReactNode[] {
   return text.split(INLINE).map((part, i) => {
     if (!part) return null;
     if ((part.startsWith("**") && part.endsWith("**")) || (part.startsWith("__") && part.endsWith("__"))) {
       return (
         <strong key={i} className="font-semibold text-ink">
-          {part.slice(2, -2)}
+          {linkDishes(part.slice(2, -2), dishes)}
         </strong>
       );
     }
@@ -81,11 +98,12 @@ function renderInline(text: string): ReactNode[] {
         </em>
       );
     }
-    return <Fragment key={i}>{part}</Fragment>;
+    return <Fragment key={i}>{linkDishes(part, dishes)}</Fragment>;
   });
 }
 
-export function Markdown({ source }: { source: string }) {
+/** `dishes`: this restaurant's menu, so dish names in the answer link to their pages. */
+export function Markdown({ source, dishes }: { source: string; dishes?: DishRef[] }) {
   const blocks = parseBlocks(source);
 
   return (
@@ -95,7 +113,7 @@ export function Markdown({ source }: { source: string }) {
           case "heading":
             return (
               <h4 key={i} className="mt-2 font-display text-xl font-medium text-ink first:mt-0">
-                {renderInline(block.text)}
+                {renderInline(block.text, dishes)}
               </h4>
             );
           case "rule":
@@ -120,7 +138,7 @@ export function Markdown({ source }: { source: string }) {
                         : `relative pl-5 before:absolute before:left-1 before:top-[0.7em] before:size-1.5 before:rounded-full before:bg-amber/70 ${item.nested ? "ml-4" : ""}`
                     }
                   >
-                    {renderInline(item.text)}
+                    {renderInline(item.text, dishes)}
                   </li>
                 ))}
               </Tag>
@@ -132,7 +150,7 @@ export function Markdown({ source }: { source: string }) {
                 {block.lines.map((line, j) => (
                   <Fragment key={j}>
                     {j > 0 && <br />}
-                    {renderInline(line)}
+                    {renderInline(line, dishes)}
                   </Fragment>
                 ))}
               </p>

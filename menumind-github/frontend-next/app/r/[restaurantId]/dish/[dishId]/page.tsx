@@ -1,9 +1,13 @@
-import { ArrowLeft, Camera, Info, MessageCircle, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Camera, Columns2, Info, MessageCircle, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ChiliScale } from "@/components/menu/ChiliScale";
 import { DietMarker } from "@/components/menu/DietMarker";
+import { RecordView } from "@/components/menu/RecordView";
+import { FitDetail } from "@/components/preferences/FitBadge";
+import { PreferencesButton } from "@/components/preferences/PreferencesButton";
 import { DishVisual } from "@/components/menu/DishVisual";
 import { DishCard } from "@/components/menu/DishCard";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
@@ -65,6 +69,7 @@ export default async function DishPage({ params }: { params: Params }) {
 
   return (
     <main id="main" className="relative">
+      <RecordView restaurantId={menu.restaurant_id} dishId={dish.dish_id} />
       <div
         aria-hidden
         className="pointer-events-none absolute -top-40 right-0 -z-10 h-[30rem] w-[44rem] rounded-full bg-wine/20 blur-[140px]"
@@ -112,6 +117,17 @@ export default async function DishPage({ params }: { params: Params }) {
             {dish.description && (
               <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-ink-muted">{dish.description}</p>
             )}
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <PreferencesButton />
+              <Link
+                href={restaurantHref(menu.restaurant_id, `/compare?a=${encodeURIComponent(dish.dish_id)}`)}
+                className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-ink shadow-[0_0_0_1px_var(--color-line)] transition-colors hover:bg-surface-2"
+              >
+                <Columns2 className="size-4" aria-hidden />
+                Compare with another dish
+              </Link>
+            </div>
+            <FitDetail dish={dish} />
 
             <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-card bg-line">
               {facts.map((fact) => (
@@ -124,6 +140,8 @@ export default async function DishPage({ params }: { params: Params }) {
                 </div>
               ))}
             </dl>
+
+            <ChiliScale level={dish.spice_level} />
 
             <section aria-labelledby="ingredients" className="mt-10">
               <h2 id="ingredients" className="font-display text-2xl text-ink">

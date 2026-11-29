@@ -114,14 +114,14 @@ export function DishIdentifier({
 
         <AnimatePresence>
           {state.phase === "analysing" && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-white/35">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-bg/35">
               <motion.span
                 aria-hidden
                 className="absolute inset-x-0 h-24 bg-gradient-to-b from-transparent via-gold/25 to-transparent"
                 animate={{ top: ["-20%", "100%"] }}
                 transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
               />
-              <span className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white/90 px-4 py-2 text-sm text-ink backdrop-blur">
+              <span className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-surface/90 px-4 py-2 text-sm text-ink backdrop-blur">
                 <LoaderCircle className="size-4 animate-spin" aria-hidden />
                 Comparing with the menu…
               </span>

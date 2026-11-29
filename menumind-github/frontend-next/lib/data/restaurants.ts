@@ -2,6 +2,7 @@
 import { cache } from "react";
 
 import { fetchRestaurantMenu, listRestaurants } from "@/lib/api/restaurants";
+import { toDishRef, type DishRef } from "@/lib/chat/dishMentions";
 import { buildSuggestions } from "@/lib/chat/suggestions";
 import { summarizeMenu, type MenuSummary } from "@/lib/menu";
 import type { Restaurant } from "@/lib/types";
@@ -14,7 +15,7 @@ export const getRestaurantMenu = cache((restaurantId: string) => fetchRestaurant
 
 export type RestaurantSummary = Restaurant & { summary: MenuSummary };
 
-export type AssistantRestaurant = Restaurant & { suggestions: string[] };
+export type AssistantRestaurant = Restaurant & { suggestions: string[]; dishes?: DishRef[] };
 
 /** Restaurants plus menu-derived starter questions, for the landing page's live assistant. */
 export const getAssistantRestaurants = cache(async (): Promise<AssistantRestaurant[]> => {
@@ -23,6 +24,7 @@ export const getAssistantRestaurants = cache(async (): Promise<AssistantRestaura
   return restaurants.map((restaurant, index) => ({
     ...restaurant,
     suggestions: buildSuggestions(menus[index].items, 5),
+    dishes: menus[index].items.map(toDishRef),
   }));
 });
 

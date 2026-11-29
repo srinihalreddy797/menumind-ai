@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { BackendOfflineHint, StatusPanel } from "@/components/feedback/StatusPanel";
+import { LostPage } from "@/components/feedback/LostPage";
+import { BackendOfflineHint } from "@/components/feedback/StatusPanel";
 import { RestaurantNav } from "@/components/layout/RestaurantNav";
 import { CartProvider } from "@/components/order/CartProvider";
 import { ButtonLink } from "@/components/ui/Button";
@@ -43,17 +44,39 @@ export default async function RestaurantLayout({
     const unreachable = error instanceof ApiError && error.isUnreachable;
     return (
       <main id="main" className="grid min-h-[100svh] place-items-center py-16">
-        <Container className="max-w-xl">
-          <StatusPanel
-            headingLevel={1}
-            tone="error"
-            title={unreachable ? "The menu service is offline" : "This menu couldn't be loaded"}
-            description={unreachable ? <BackendOfflineHint /> : "Please try again in a moment."}
+        <Container>
+          <LostPage
+            steam
+            eyebrow={unreachable ? "The kitchen is waking up" : "A small kitchen mishap"}
+            title={
+              unreachable ? (
+                <>
+                  The menu is <em className="font-normal italic text-gold">warming up.</em>
+                </>
+              ) : (
+                <>
+                  This menu couldn&apos;t be <em className="font-normal italic text-gold">loaded.</em>
+                </>
+              )
+            }
+            actions={
+              <>
+                <ButtonLink href={`/r/${encodeURIComponent(restaurantId)}`}>Try again</ButtonLink>
+                <ButtonLink href="/" variant="secondary">
+                  Back to home
+                </ButtonLink>
+              </>
+            }
           >
-            <ButtonLink href="/" variant="secondary">
-              Back to home
-            </ButtonLink>
-          </StatusPanel>
+            {unreachable ? (
+              <>
+                The free server sleeps when nobody is using it and takes about a minute to wake. Try again shortly. Running
+                locally? <BackendOfflineHint />
+              </>
+            ) : (
+              "Please try again in a moment."
+            )}
+          </LostPage>
         </Container>
       </main>
     );

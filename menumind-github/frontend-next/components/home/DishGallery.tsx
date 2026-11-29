@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { DietMarker } from "@/components/menu/DietMarker";
 import { DishVisual } from "@/components/menu/DishVisual";
+import { FitBadge } from "@/components/preferences/FitBadge";
 import { SpiceMeter } from "@/components/menu/SpiceMeter";
 import { Reveal } from "@/components/motion/Reveal";
 import { DISH_PHOTO_SIZES } from "@/lib/imagery";
@@ -36,8 +37,9 @@ export function DishGallery({ dishes }: { dishes: Dish[] }) {
                     imageClassName="transition-transform duration-[1.2s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] group-focus-visible:scale-[1.06]"
                     sizes={DISH_PHOTO_SIZES}
                   />
+                  <FitBadge dish={dish} className="absolute left-3 top-3" />
                   {/* Details slide up on hover / keyboard focus */}
-                  <div className="absolute inset-x-3 bottom-3 translate-y-[110%] rounded-2xl bg-white/92 p-4 opacity-0 backdrop-blur transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+                  <div className="absolute inset-x-3 bottom-3 translate-y-[110%] rounded-2xl bg-surface/92 p-4 opacity-0 backdrop-blur transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink">
                       <span className="flex items-center gap-1.5">
                         <DietMarker kind={diet} />
