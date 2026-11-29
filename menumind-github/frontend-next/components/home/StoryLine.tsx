@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { BackdropCloud, Cloud, SKY, SkyPlane } from "@/components/home/SkyPlane";
+import { LiquidRiver, POUR, PourVessel } from "@/components/home/LiquidRiver";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -16,8 +16,8 @@ const STAGES: Stage[] = [
 ];
 
 /**
- * The path zigzags down a central corridor (x 36%..64%) and touches a node per stage;
- * stage text sits in the outer columns, so the line never crosses copy.
+ * The river winds down a central corridor (x 36%..64%) and passes a milestone per stage;
+ * stage text sits in the outer columns, so the river never crosses copy.
  */
 const NODES = [
   { x: 36, y: 9 },
@@ -33,9 +33,8 @@ const PATH =
   "C360 590 640 590 640 690 C640 790 360 790 360 890 C360 950 420 980 470 1000";
 
 /**
- * The road redrawn at the section's real pixel size. (Stretching a 1000x1000 drawing with
- * preserveAspectRatio="none" made the drawn line's progress disagree with distance along it,
- * so the traveller and the line tip drifted apart.)
+ * The river's course redrawn at the section's real pixel size, so its width and the scroll
+ * reveal stay true (a stretched 1000x1000 drawing would distort both).
  */
 function scalePath(d: string, w: number, h: number) {
   return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${((+x * w) / 1000).toFixed(1)} ${((+y * h) / 1000).toFixed(1)}`);
@@ -44,20 +43,46 @@ function scalePath(d: string, w: number, h: number) {
 export function StoryLine() {
   const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
-  const path = useRef<SVGPathElement>(null);
-  const guide = useRef<SVGPathElement>(null);
-  const traveller = useRef<HTMLDivElement>(null);
+  const reveal = useRef<SVGPathElement>(null);
+  const rail = useRef<HTMLOListElement>(null);
+
+  // Flow animations run only while the river (desktop) or the channel (mobile) is on screen.
+  useEffect(() => {
+    const targets = [section.current, rail.current].filter((el): el is HTMLDivElement | HTMLOListElement => Boolean(el));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) entry.target.toggleAttribute("data-flowing", entry.isIntersecting);
+    });
+    targets.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+  // Mobile: each milestone bead lights up as its step scrolls into view.
+  useEffect(() => {
+    const list = rail.current;
+    if (!list) return;
+    const observer = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && e.target.querySelector("[data-node]")?.setAttribute("data-reached", "")),
+      { rootMargin: "0px 0px -30% 0px" },
+    );
+    list.querySelectorAll("li").forEach((li) => observer.observe(li));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const root = section.current;
-    const line = path.current;
-    if (!root || !line) return;
-    const observer = new ResizeObserver(() => {
+    const mask = reveal.current;
+    if (!root || !mask) return;
+    // Measure now (so the river and vessel are placed right on first paint), then on every resize.
+    const measure = () => {
       if (root.clientWidth && root.clientHeight) setBox({ w: root.clientWidth, h: root.clientHeight });
-    });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
     observer.observe(root);
+    const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      line.style.strokeDashoffset = "0";
+      mask.style.strokeDashoffset = "0";
+      nodes.forEach((n) => n.setAttribute("data-reached", ""));
       root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => (el.style.opacity = "1"));
       return () => observer.disconnect();
     }
@@ -67,94 +92,20 @@ export function StoryLine() {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       gsap.registerPlugin(ScrollTrigger);
       const ctx = gsap.context(() => {
-        const scroll = { trigger: root, start: "top 65%", end: "bottom 75%", scrub: 0.6 };
-        gsap.fromTo(line, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: scroll });
-
-        // A plane flies at the tip of the drawn road (same scroll timing), banking into the curves.
-        // Clouds sit on the road between the steps and part as it flies through them.
-        const track = guide.current;
-        const flyer = traveller.current;
-        if (track && flyer) {
-          const planeArt = flyer.querySelector<SVGElement>("[data-plane]")!;
-          const clouds = Array.from(root.querySelectorAll<HTMLElement>("[data-cloud]")).map((el) => ({
-            el,
-            left: el.querySelector<SVGElement>('[data-half="l"]')!,
-            right: el.querySelector<SVGElement>('[data-half="r"]')!,
-            at: 0,
-          }));
-          // Geometry depends on the section's size: re-measure whenever the road is redrawn.
-          let measuredFor = "";
-          let total = 0;
-          let stops: number[] = [];
-          const measure = () => {
-            const key = track.getAttribute("d") ?? "";
-            if (key === measuredFor) return;
-            measuredFor = key;
-            total = track.getTotalLength();
-            const w = root.clientWidth;
-            const h = root.clientHeight;
-            // Where along the road (0..1) each step's stop is: the road point nearest each node.
-            const SAMPLES = 600;
-            stops = NODES.map((node) => {
-              let best = 0;
-              let bestDist = Infinity;
-              for (let i = 0; i <= SAMPLES; i++) {
-                const pt = track.getPointAtLength((i / SAMPLES) * total);
-                const d = (pt.x - (node.x / 100) * w) ** 2 + (pt.y - (node.y / 100) * h) ** 2;
-                if (d < bestDist) {
-                  bestDist = d;
-                  best = i / SAMPLES;
-                }
-              }
-              return best;
-            });
-            // One cloud halfway between each pair of steps, and one after the last.
-            const spots = [...stops.slice(1).map((s, i) => (stops[i] + s) / 2), Math.min(0.985, stops.at(-1)! + 0.06)];
-            clouds.forEach((cloud, i) => {
-              cloud.at = spots[i] ?? 2;
-              const pt = track.getPointAtLength(Math.min(1, cloud.at) * total);
-              cloud.el.style.left = `${pt.x - 144}px`;
-              cloud.el.style.top = `${pt.y - 100}px`;
-              cloud.el.style.opacity = "1"; // hidden until placed on the road
-            });
-          };
-          const nodeDots = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
-          const sky = Array.from(root.querySelectorAll<HTMLElement>("[data-sky]")).map((el, i) => ({ el, depth: SKY[i]?.depth ?? 0.3 }));
-          let angle = 90;
-          let upright = 1;
-          const place = (p: number) => {
-            measure();
-            const at = track.getPointAtLength(p * total);
-            const ahead = track.getPointAtLength(Math.min(total, p * total + 4));
-            const behind = track.getPointAtLength(Math.max(0, p * total - 4));
-            const heading = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI;
-            // Ease the rotation so tight bends read as banking, not snapping.
-            angle += (((heading - angle + 540) % 360) - 180) * 0.35;
-            // Flying leftwards, mirror the plane so it stays right way up (with hysteresis).
-            const c = Math.cos((angle * Math.PI) / 180);
-            if (c < -0.15) upright = -1;
-            else if (c > 0.15) upright = 1;
-            flyer.style.opacity = p > 0.003 && p < 0.997 ? "1" : "0";
-            flyer.style.transform = `translate(${at.x - 88}px, ${at.y - 44}px) rotate(${angle}deg)`;
-            planeArt.style.transform = `scaleY(${upright})`;
-            // Clouds part as the plane flies through: halves drift apart and thin out.
-            for (const cloud of clouds) {
-              const t = Math.min(Math.max((p - (cloud.at - 0.035)) / 0.07, 0), 1);
-              const e = t * t * (3 - 2 * t);
-              cloud.left.style.transform = `translate(${-e * 140}px, ${-e * 26}px)`;
-              cloud.right.style.transform = `translate(${e * 140}px, ${e * 18}px)`;
-              cloud.left.style.opacity = cloud.right.style.opacity = String(1 - e * 0.8);
-            }
-            // Backdrop clouds drift up at their own pace for depth.
-            sky.forEach(({ el, depth }) => (el.style.transform = `translateY(${(-p * depth * 260).toFixed(1)}px)`));
-            // Stops the plane has reached glow.
-            stops.forEach((s, i) => nodeDots[i]?.toggleAttribute("data-reached", p >= s - 0.01));
-          };
-          const progress = { p: 0 };
-          place(0);
-          gsap.to(progress, { p: 1, ease: "none", scrollTrigger: scroll, onUpdate: () => place(progress.p) });
-        }
-        root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => {
+        // The river pours down the page with scroll; its rounded front is the advancing liquid.
+        gsap.fromTo(
+          mask,
+          { strokeDashoffset: 1 },
+          { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: root, start: "top 70%", end: "bottom 70%", scrub: 0.8 } },
+        );
+        root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el, i) => {
+          // A milestone lights up as its step enters the viewport (and dims if you scroll back above it).
+          ScrollTrigger.create({
+            trigger: el,
+            start: "top 72%",
+            onEnter: () => nodes[i]?.setAttribute("data-reached", ""),
+            onLeaveBack: () => nodes[i]?.removeAttribute("data-reached"),
+          });
           gsap.fromTo(
             el,
             { opacity: 0, y: 40 },
@@ -165,7 +116,7 @@ export function StoryLine() {
           const lengths = strokes.map((shape) => shape.getTotalLength());
           gsap.fromTo(
             strokes,
-            { strokeDasharray: (i: number) => `${lengths[i]} ${lengths[i]}`, strokeDashoffset: (i: number) => lengths[i] },
+            { strokeDasharray: (j: number) => `${lengths[j]} ${lengths[j]}`, strokeDashoffset: (j: number) => lengths[j] },
             {
               strokeDashoffset: 0,
               duration: 1.5,
@@ -185,37 +136,22 @@ export function StoryLine() {
     };
   }, []);
 
+  const d = scalePath(PATH, box.w, box.h);
+  const source = { x: box.w / 2, y: 0 };
+
   return (
     <>
-      {/* Desktop: a drawn path wanders through the four stages */}
+      {/* Desktop: a river of warm liquid, poured at the top, winds through the five steps */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
-        <svg viewBox={`0 0 ${box.w} ${box.h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full">
-          <path ref={guide} d={scalePath(PATH, box.w, box.h)} fill="none" stroke="var(--color-champagne)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeDasharray="2 6" />
-          <path
-            ref={path}
-            d={scalePath(PATH, box.w, box.h)}
-            pathLength={1}
-            fill="none"
-            stroke="var(--color-accent)"
-            strokeWidth={1.6}
-            strokeLinecap="round"
-            vectorEffect="non-scaling-stroke"
-            style={{ strokeDasharray: 1, strokeDashoffset: 1 }}
-          />
-        </svg>
-        {SKY.map((cloud, i) => (
-          <BackdropCloud key={`sky-${i}`} {...cloud} />
-        ))}
-        {[1, 0.85, 1.1, 0.9, 1].map((size, i) => (
-          <Cloud key={`cloud-${i}`} size={size} />
-        ))}
-        <SkyPlane ref={traveller} />
+        {/* the vessel's spout (150, 68 in its 160x140 box) sits over the pour stream */}
+        <PourVessel className="absolute size-40" style={{ left: source.x - 150, top: source.y - POUR - 68 }} />
+        <LiquidRiver ref={reveal} d={d} w={box.w} h={box.h} source={source} />
         {NODES.map((node, i) => (
           <span
             key={`node-${i}`}
             aria-hidden
             data-node
-            className="story-node absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-[6px] ring-bg"
+            className="liquid-node absolute size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{ left: `${node.x}%`, top: `${node.y}%` }}
           />
         ))}
@@ -225,7 +161,6 @@ export function StoryLine() {
             <div
               key={stage.n}
               data-stage
-              // z-[15]: step text stays above the clouds (the plane, z-20, flies over everything).
               className={left ? "absolute z-[15] w-[30%] text-right opacity-0" : "absolute z-[15] w-[30%] opacity-0"}
               style={{
                 top: `${NODES[i].y}%`,
@@ -239,12 +174,12 @@ export function StoryLine() {
         })}
       </div>
 
-      {/* Mobile / tablet: vertical timeline */}
-      <ol className="relative space-y-14 pl-10 lg:hidden">
-        <span aria-hidden className="absolute bottom-2 left-3 top-2 w-px bg-champagne" />
+      {/* Mobile / tablet: the same liquid as a narrow channel running down the steps */}
+      <ol ref={rail} className="relative space-y-14 pl-12 lg:hidden">
+        <span aria-hidden className="liquid-rail absolute bottom-2 left-[11px] top-2 w-2.5 rounded-full" />
         {STAGES.map((stage) => (
           <li key={stage.n} className="relative">
-            <span aria-hidden className="absolute -left-[33px] top-3 size-3 rounded-full bg-accent ring-4 ring-bg" />
+            <span aria-hidden data-node className="liquid-node absolute -left-[43px] top-3 size-4 rounded-full" />
             <StageBlock stage={stage} />
           </li>
         ))}

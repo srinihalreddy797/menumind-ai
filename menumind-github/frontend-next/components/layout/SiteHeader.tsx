@@ -123,9 +123,10 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            <ButtonLink href="/scan" size="sm" className="group hidden whitespace-nowrap sm:inline-flex">
+            {/* Tablet widths (md..lg) show the nav too, so the button shrinks to its icon to fit. */}
+            <ButtonLink href="/scan" size="sm" aria-label="Scan table QR" className="group hidden whitespace-nowrap sm:inline-flex md:max-lg:px-3">
               <ScanQrIcon />
-              Scan table QR
+              <span className="md:max-lg:sr-only">Scan table QR</span>
             </ButtonLink>
             <button
               type="button"

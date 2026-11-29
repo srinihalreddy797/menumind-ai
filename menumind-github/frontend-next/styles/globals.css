@@ -614,71 +614,96 @@ html[data-theme="evening"] .surface {
   }
 }
 
-/* "How it works": a stop glows once the paper plane reaches it. */
-.story-node {
-  transition:
-    transform 0.5s var(--ease-out-expo),
-    box-shadow 0.5s ease;
-}
-.story-node[data-reached] {
-  transform: translate(-50%, -50%) scale(1.5);
-  box-shadow:
-    0 0 0 6px var(--color-bg),
-    0 0 0 10px rgb(217 135 107 / 0.25),
-    0 0 22px 8px rgb(217 135 107 / 0.35);
-}
 
-/* "How it works" sky: clouds the plane flies through (components/home/SkyPlane.tsx). */
-:root {
-  --cloud-fill: #ffffff;
-  --cloud-edge: #e4d8c6;
+
+
+/* ---------- "How it works" liquid river (components/home/LiquidRiver.tsx) ---------- */
+/* Highlights slide downstream; each layer's --cycle is its dash pattern length, so loops are seamless.
+   Everything is paused unless the section is on screen ([data-flowing], set by StoryLine). */
+.river-current { animation: river-flow 7s linear infinite paused; }
+.river-glint { animation: river-flow 2.6s linear infinite paused; }
+.river-ripple { animation: river-flow 1.6s linear infinite paused; }
+.river-sparkle { animation: river-flow 3.4s linear infinite paused; }
+@keyframes river-flow {
+  to { stroke-dashoffset: calc(-1 * var(--cycle)); }
 }
-html[data-theme="evening"] {
-  --cloud-fill: #2e2620;
-  --cloud-edge: #4a3e34;
-}
-.cloud {
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  animation: cloud-drift 11s ease-in-out infinite alternate;
-  filter: drop-shadow(0 8px 14px rgb(80 48 28 / 0.08));
-}
-.cloud:nth-of-type(2n) {
-  animation-duration: 14s;
-  animation-direction: alternate-reverse;
-}
-.cloud [data-half] {
+/* Rings where the pour meets the river. */
+.pour-ring {
   transform-box: fill-box;
-  transition: opacity 0.2s linear;
+  transform-origin: center;
+  opacity: 0;
+  animation: pour-ring 2.4s ease-out infinite paused;
 }
-@keyframes cloud-drift {
-  from { translate: -10px 0; }
-  to { translate: 10px 0; }
+.pour-ring-late { animation-delay: -1.2s; }
+@keyframes pour-ring {
+  0% { opacity: 0.7; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.6); }
 }
-[data-plane] {
-  transform-origin: 50% 50%;
-  transition: transform 0.35s ease;
+/* The vessel sways a touch as it pours. */
+.pour-vessel { animation: pour-sway 5s ease-in-out infinite alternate paused; }
+@keyframes pour-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cloud {
-    display: none;
-  }
+[data-flowing] :is(.river-current, .river-glint, .river-ripple, .river-sparkle, .pour-ring, .pour-vessel),
+[data-flowing] .liquid-rail::after {
+  animation-play-state: running;
 }
 
-/* Faint backdrop clouds behind the "How it works" steps. */
-.sky-cloud {
+/* Milestones: copper beads on the river that light up as their step arrives. */
+.liquid-node {
+  z-index: 12;
   opacity: 0.55;
-  animation: cloud-drift 18s ease-in-out infinite alternate;
+  background: radial-gradient(circle at 35% 30%, #fff1dc 0%, #f0b37b 28%, #b8582f 62%, #5c1e12 100%);
+  box-shadow:
+    0 0 0 3px rgb(255 241 220 / 0.55),
+    0 4px 10px -2px rgb(80 20 20 / 0.45);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s var(--ease-out-expo),
+    box-shadow 0.6s ease;
 }
-.sky-cloud:nth-of-type(odd) {
-  animation-duration: 24s;
-  animation-direction: alternate-reverse;
+.liquid-node[data-reached] {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1.35);
+  box-shadow:
+    0 0 0 4px rgb(255 241 220 / 0.8),
+    0 0 18px 6px rgb(240 179 123 / 0.65),
+    0 0 46px 14px rgb(196 95 42 / 0.35);
 }
-html[data-theme="evening"] .sky-cloud {
-  opacity: 0.7;
+ol .liquid-node[data-reached] {
+  transform: scale(1.3);
 }
+
+/* Mobile: a narrow channel of the same liquid with a sheen flowing down it. */
+.liquid-rail {
+  overflow: hidden;
+  background: linear-gradient(180deg, #7a1d2b, #a5452c 22%, #c45f2a 45%, #8a2430 68%, #c86a30 88%, #8c2a2c);
+  box-shadow:
+    inset 2px 0 2px rgb(255 220 180 / 0.35),
+    inset -2px 0 3px rgb(40 8 12 / 0.4),
+    0 6px 14px -4px rgb(90 26 22 / 0.35);
+}
+.liquid-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0 38%, rgb(255 236 210 / 0.75) 50%, transparent 62% 100%);
+  background-size: 100% 240px;
+  animation: rail-flow 2.6s linear infinite paused;
+}
+@keyframes rail-flow {
+  to { background-position: 0 240px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .sky-cloud {
-    animation: none;
+  .river-current,
+  .river-glint,
+  .river-ripple,
+  .river-sparkle,
+  .pour-ring,
+  .pour-vessel,
+  .liquid-rail::after {
+    animation: none !important;
   }
 }
