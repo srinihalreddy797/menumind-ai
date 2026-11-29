@@ -11,6 +11,9 @@ importers:
       '@react-three/fiber':
         specifier: 9.8.2
         version: 9.8.2(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.187.0)
+      '@rive-app/react-canvas':
+        specifier: 4.41.0
+        version: 4.41.0(react@19.3.1)
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -340,6 +343,14 @@ packages:
         optional: true
       react-native:
         optional: true
+
+  '@rive-app/canvas@2.54.0':
+    resolution: {integrity: sha512-W1ZwZ7qj2r/aDBIt4ekXhmLL9vyRmj9D7UU29w5NcL0WlROSjxmm4qsZQzucRUqD1cPp6PRAwaO4dL2j8eQaiw==}
+
+  '@rive-app/react-canvas@4.41.0':
+    resolution: {integrity: sha512-djqBM8WV2NRD2GDxVb4l9eVNw+s88vD8FIuvH1f5Ro7qFvtWyw0sgibnIo8tBwMJTZS9a0A5QwQVQ4+YoVHJWg==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0
 
   '@swc/helpers@0.5.15':
     resolution: {integrity: sha512-JQ5TuMi45Owi4/BIMAJBoSQoOJu12oOk/gADqlcUL9JEdHB8vyjUSsxqeNXnmXHjYKMi2WcYtezGEEhqUI/E2g==}
@@ -1060,6 +1071,13 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - immer
+
+  '@rive-app/canvas@2.54.0': {}
+
+  '@rive-app/react-canvas@4.41.0(react@19.3.1)':
+    dependencies:
+      '@rive-app/canvas': 2.54.0
+      react: 19.3.1
 
   '@swc/helpers@0.5.15':
     dependencies:

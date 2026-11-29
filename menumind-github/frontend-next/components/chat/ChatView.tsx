@@ -9,6 +9,7 @@ import { Composer } from "@/components/chat/Composer";
 import { FollowUps } from "@/components/chat/FollowUps";
 import { MessageBubble } from "@/components/chat/MessageBubble";
 import { ThinkingIndicator } from "@/components/chat/ThinkingIndicator";
+import { StormbreakerCompanion } from "@/components/companion/StormbreakerCompanion";
 import { Container } from "@/components/ui/Container";
 import { VoicePanel } from "@/components/voice/VoicePanel";
 import { useChat } from "@/hooks/useChat";
@@ -48,6 +49,8 @@ export function ChatView({
   const hasMessages = chat.messages.length > 0;
   const lastMessage = chat.messages.at(-1);
   const lastQuestion = lastMessage?.role === "assistant" ? chat.messages.findLast((m) => m.role === "user") : undefined;
+  // The companion pulses once per new answer: keyed on the latest assistant message.
+  const lastAnswerId = chat.hydrated ? (chat.messages.findLast((m) => m.role === "assistant")?.id ?? null) : null;
 
   // Keep the newest message in view; jump (not glide) when restoring a saved conversation.
   useEffect(() => {
@@ -61,6 +64,15 @@ export function ChatView({
       <div
         aria-hidden
         className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[28rem] w-[50rem] -translate-x-1/2 rounded-full bg-wine/20 blur-[140px]"
+      />
+
+      {/* Decorative companion in the free margin beside the chat column; wide screens only, so it
+          never overlaps messages, the input or the voice controls. Renders nothing without its .riv file. */}
+      <StormbreakerCompanion
+        listening={voice.phase === "listening"}
+        responseKey={lastAnswerId}
+        media="(min-width: 1280px)"
+        className="fixed right-6 top-1/2 z-20 -mt-[6.5rem] hidden size-52 xl:block 2xl:right-[6vw] 2xl:-mt-32 2xl:size-64"
       />
 
       <Container className="flex max-w-3xl flex-1 flex-col pb-8 pt-6">

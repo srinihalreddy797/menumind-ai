@@ -130,11 +130,26 @@ Guests judge quantity from a photo, so a restaurant can add **its own photo of e
 
 Dishes without their own photo keep an **Illustrative photo** with a note that the real portion may look different, and "Portion: Not listed". SVG drawings are never treated as a real serving.
 
+### Chat companion animation (Rive)
+
+The full chat page (`/r/<restaurant>/chat`) has an optional animated companion slot beside the conversation, played with the official Rive runtime (`@rive-app/react-canvas`). No animation ships with the project: the slot renders nothing until you add a file.
+
+1. Create your animation in the Rive editor and export it as `menumind-github/frontend-next/public/stormbreaker.riv`. You need the rights to whatever artwork you use.
+2. In the file, name things exactly as follows (case-sensitive; also listed in `components/companion/riveContract.ts`):
+   - State machine **`Companion`**
+   - Boolean input **`hover`**: true while the pointer is over the companion
+   - Boolean input **`listening`**: true while the chat's voice mode is listening
+   - Trigger input **`respond`**: fired once each time an answer arrives
+   Inputs you leave out are skipped. If the state machine is missing or misnamed, the file's default animation plays and the browser console says which state machines it found.
+3. Restart the frontend (`pnpm start` only serves files that were in `public/` when it started).
+
+It appears only on screens 1280 px and wider, in the margin beside the chat, and never covers the messages, the input or the voice controls; on smaller screens nothing is downloaded. It pauses off screen and in background tabs, and with reduced motion it shows a still frame with no entrance. The Rive engine (`rive.wasm`) is served from `public/rive/2.54.0/` rather than a CDN; re-copy it from `node_modules/@rive-app/canvas` when upgrading the runtime.
+
 ## Tests
 
 ```bash
 cd backend && pip install -r requirements-dev.txt && python -m pytest       # 52 tests
-cd menumind-github/frontend-next && pnpm test                               # 25 tests
+cd menumind-github/frontend-next && pnpm test                               # 41 tests
 cd menumind-github/frontend-next && pnpm build                              # type-check + production build
 ```
 
