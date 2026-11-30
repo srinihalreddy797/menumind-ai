@@ -27,7 +27,6 @@ export function RestaurantExplorer({ restaurants }: { restaurants: HomeRestauran
               <Link
                 href={restaurantHref(restaurant.restaurant_id)}
                 prefetch
-                data-cursor="Visit"
                 className="group relative block aspect-[4/3] overflow-hidden rounded-[2.25rem]"
                 aria-label={`Visit ${restaurant.restaurant_name}: its menu, dishes and assistant`}
               >

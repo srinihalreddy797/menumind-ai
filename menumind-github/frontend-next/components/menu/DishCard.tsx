@@ -19,7 +19,7 @@ import { formatPrice } from "@/lib/utils";
 export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boolean }) {
   return (
     <article className="surface group relative flex h-full flex-col overflow-hidden rounded-card transition-transform duration-500 ease-out focus-within:-translate-y-1 hover:-translate-y-1">
-      <div data-cursor="View" className="relative">
+      <div className="relative">
         <DishVisual
           dish={dish}
           className="aspect-[3/2]"

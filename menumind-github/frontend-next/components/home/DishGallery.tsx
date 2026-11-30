@@ -29,7 +29,7 @@ export function DishGallery({ dishes }: { dishes: Dish[] }) {
               className="group flex h-full flex-col focus-visible:outline-none"
             >
               <figure className="flex h-full flex-col">
-                <div data-cursor="View" className="relative overflow-hidden rounded-[1.75rem]">
+                <div className="relative overflow-hidden rounded-[1.75rem]">
                   <DishVisual
                     dish={dish}
                     className="aspect-[4/5] rounded-[1.75rem]"

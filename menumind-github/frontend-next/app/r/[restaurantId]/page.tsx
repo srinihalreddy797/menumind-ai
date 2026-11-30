@@ -199,7 +199,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
                 return (
                   <li key={dish.dish_id} className="grid items-center gap-10 md:grid-cols-12 md:gap-12">
                     <Reveal className={flip ? "md:order-2 md:col-span-5 md:col-start-8" : "md:col-span-5"}>
-                      <Link href={href} prefetch data-cursor="View" className="group mx-auto block w-full max-w-[22rem]">
+                      <Link href={href} prefetch className="group mx-auto block w-full max-w-[22rem]">
                         <DishVisual
                           dish={dish}
                           caption={false}

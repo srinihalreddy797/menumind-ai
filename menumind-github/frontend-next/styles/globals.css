@@ -495,41 +495,6 @@ html.lenis body {
   .steam path { animation: none; opacity: 0.8; }
 }
 
-/* ---------- Food cursor (components/motion/FoodCursor.tsx) ---------- */
-.food-cursor-dot {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 90;
-  pointer-events: none;
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  height: 4.5rem;
-  margin: -2.25rem 0 0 -2.25rem;
-  border-radius: 9999px;
-  background: rgb(168 87 58 / 0.92);
-  color: #fff;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  box-shadow: 0 12px 30px -12px rgb(110 50 30 / 0.6);
-  opacity: 0;
-  scale: 0.3;
-  transition:
-    opacity 0.25s ease,
-    scale 0.35s var(--ease-out-expo);
-}
-.food-cursor-dot[data-on] {
-  opacity: 1;
-  scale: 1;
-}
-html.food-cursor [data-cursor],
-html.food-cursor [data-cursor] * {
-  cursor: none;
-}
-
 /* Soft warm vignette at the page edges, under the paper grain, like light falling on a menu card. */
 body::after {
   content: "";
