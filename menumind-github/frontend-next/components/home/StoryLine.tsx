@@ -43,7 +43,7 @@ function scalePath(d: string, w: number, h: number) {
 export function StoryLine() {
   const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
-  const reveal = useRef<SVGPathElement>(null);
+  const reveal = useRef<SVGGElement>(null);
   const glass = useRef<WineGlassHandle>(null);
   const rail = useRef<HTMLOListElement>(null);
 
