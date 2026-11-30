@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { LiquidRiver, WINE_GLASS, WineGlass } from "@/components/home/LiquidRiver";
+import { LiquidRiver, WINE_GLASS, WineGlass, type WineGlassHandle } from "@/components/home/LiquidRiver";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -44,6 +44,7 @@ export function StoryLine() {
   const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
   const reveal = useRef<SVGPathElement>(null);
+  const glass = useRef<WineGlassHandle>(null);
   const rail = useRef<HTMLOListElement>(null);
 
   // Flow animations run only while the river (desktop) or the channel (mobile) is on screen.
@@ -82,6 +83,7 @@ export function StoryLine() {
     const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       mask.style.strokeDashoffset = "0";
+      glass.current?.setProgress(1); // the finished state: glass emptied, wine spilled
       nodes.forEach((n) => n.setAttribute("data-reached", ""));
       root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => (el.style.opacity = "1"));
       return () => observer.disconnect();
@@ -92,6 +94,15 @@ export function StoryLine() {
       const [{ gsap }, { ScrollTrigger }] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
       gsap.registerPlugin(ScrollTrigger);
       const ctx = gsap.context(() => {
+        // The glass tips, pours and empties as the section scrolls in; the spill below starts
+        // mid-pour, so the stream feeds straight into it.
+        const pour = { p: 0 };
+        gsap.to(pour, {
+          p: 1,
+          ease: "none",
+          scrollTrigger: { trigger: root, start: "top 95%", end: "top 45%", scrub: 0.8 },
+          onUpdate: () => glass.current?.setProgress(pour.p),
+        });
         // The river pours down the page with scroll; its rounded front is the advancing liquid.
         gsap.fromTo(
           mask,
@@ -143,10 +154,11 @@ export function StoryLine() {
     <>
       {/* Desktop: wine poured from a glass spills and flows down through the five steps */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
-        {/* the glass pours from its rim; its stream ends at the box's bottom, where the ribbon begins */}
+        {/* the glass tips and pours; its stream lands at the box's bottom, where the spill begins */}
         <WineGlass
+          ref={glass}
           className="absolute z-[11]"
-          style={{ left: source.x - WINE_GLASS.pourX, top: source.y - WINE_GLASS.height, width: WINE_GLASS.width, height: WINE_GLASS.height }}
+          style={{ left: source.x - WINE_GLASS.landX, top: source.y - WINE_GLASS.height, width: WINE_GLASS.width, height: WINE_GLASS.height }}
         />
         <LiquidRiver
           ref={reveal}
