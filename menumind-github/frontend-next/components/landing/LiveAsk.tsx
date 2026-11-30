@@ -9,6 +9,7 @@ import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
 import { FollowUps } from "@/components/chat/FollowUps";
 import { Steam } from "@/components/chat/Steam";
 import { Markdown } from "@/components/chat/Markdown";
+import { HERO_ASK_EVENT, type HeroAskDetail } from "@/components/home/HeroAsk";
 import { VoiceOrb, type VoiceState } from "@/components/voice/VoiceOrb";
 import { Waveform } from "@/components/voice/Waveform";
 import { useChat } from "@/hooks/useChat";
@@ -134,6 +135,19 @@ export function LiveAsk({
     event.preventDefault();
     ask(value);
   }
+
+  // Questions handed over from the homepage hero's ask bar (components/home/HeroAsk).
+  const fromHero = useRef<(detail: HeroAskDetail) => void>(() => {});
+  fromHero.current = (detail) => {
+    if (detail.voice) return voice.support?.input ? voice.start() : inputRef.current?.focus();
+    if (detail.text) ask(detail.text);
+    else inputRef.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    const onAsk = (event: Event) => fromHero.current((event as CustomEvent<HeroAskDetail>).detail ?? {});
+    window.addEventListener(HERO_ASK_EVENT, onAsk);
+    return () => window.removeEventListener(HERO_ASK_EVENT, onAsk);
+  }, []);
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center">

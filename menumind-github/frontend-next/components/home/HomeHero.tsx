@@ -1,6 +1,7 @@
 import { ArrowDown, AudioLines, Flame, Wheat } from "lucide-react";
 import Link from "next/link";
 import { BurgerStage } from "@/components/home/BurgerStage";
+import { HeroAsk } from "@/components/home/HeroAsk";
 import { Magnetic } from "@/components/motion/Magnetic";
 import { LineReveal } from "@/components/motion/LineReveal";
 import { Reveal } from "@/components/motion/Reveal";
@@ -88,6 +89,7 @@ export function HomeHero() {
 
         <Reveal trigger="load" delay={0.2} className="relative mx-auto w-full max-w-[40rem]">
           <BurgerStage />
+          <HeroAsk />
         </Reveal>
       </Container>
 
