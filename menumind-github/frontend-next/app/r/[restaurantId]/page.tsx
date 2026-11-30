@@ -61,9 +61,16 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
   const sections = summary.categories.length;
 
   return (
-    <main id="main" className="relative overflow-hidden">
+    <main id="main" className="rs-page relative overflow-hidden">
       {/* 1 · Introduction (cream): the name set large beside a collage of the room and a signature plate */}
-      <section className="bg-cream pb-24 pt-14 sm:pb-32 sm:pt-20">
+      <section className="rs-light rs-intro relative isolate bg-cream pb-24 pt-14 sm:pb-32 sm:pt-20">
+        {/* Evening only (see .rs-night in globals.css): the room becomes a dim, warm, candlelit backdrop. */}
+        <div aria-hidden className="rs-night pointer-events-none absolute inset-0 -z-10 hidden">
+          <Image src={room.src} alt="" fill sizes="100vw" className="object-cover [filter:brightness(0.55)_saturate(0.9)_sepia(0.25)]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(26,16,12,0.78)_0%,rgba(26,16,12,0.9)_100%)] lg:bg-[linear-gradient(90deg,rgba(26,16,12,0.96)_0%,rgba(26,16,12,0.82)_40%,rgba(26,16,12,0.25)_75%,rgba(26,16,12,0.55)_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_48%,rgba(226,160,90,0.22)_0%,rgba(183,110,60,0.08)_28%,transparent_55%),radial-gradient(ellipse_120%_100%_at_60%_40%,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
+          <p className="absolute bottom-4 right-5 text-[10px] uppercase tracking-[0.18em] text-cream/55">Illustrative photo</p>
+        </div>
         <Container className="grid items-center gap-16 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
             <p className="reveal-load text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">Welcome to</p>
@@ -112,7 +119,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
           </div>
 
           {/* collage: the room in an arch, a signature plate in a circle overlapping it */}
-          <Reveal trigger="load" delay={0.12} className="relative mx-auto w-full max-w-[34rem] lg:col-span-6">
+          <Reveal trigger="load" delay={0.12} className="rs-day relative mx-auto w-full max-w-[34rem] lg:col-span-6">
             <div className="relative ml-auto aspect-[3/4] w-[78%] overflow-hidden rounded-t-full bg-surface-2">
               <Image src={room.src} alt={room.alt} fill priority sizes="(min-width: 1024px) 26rem, 78vw" className={`object-cover ${PHOTO_GRADE}`} />
             </div>
@@ -200,7 +207,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
 
       {/* 3 · Signature plates (cream): a tasting-menu presentation, photographs cropped round */}
       {signature.length > 0 && (
-        <section aria-labelledby="signature" className="bg-cream py-24 sm:py-32">
+        <section aria-labelledby="signature" className="rs-light bg-cream py-24 sm:py-32">
           <Container>
             <Reveal className="text-center">
               <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">From the menu</p>
@@ -252,7 +259,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
       )}
 
       {/* 4 · The menu (cream, quieter): categories, each dish opening in place */}
-      <section id="menu" aria-labelledby="menu-title" className="border-t border-chocolate/10 bg-[#efe7da] py-24 sm:py-32">
+      <section id="menu" aria-labelledby="menu-title" className="rs-light rs-quiet border-t border-chocolate/10 bg-[#efe7da] py-24 sm:py-32">
         <Container>
           <Reveal className="text-center">
             <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">The menu</p>
@@ -304,7 +311,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
             </div>
           </Reveal>
           <Reveal delay={0.1} className="lg:col-span-7">
-            <div className="rounded-[2.75rem] bg-cream px-5 py-10 text-ink shadow-[0_60px_120px_-50px_rgba(0,0,0,0.65)] sm:px-10 sm:py-12">
+            <div className="rs-card rounded-[2.75rem] bg-cream px-5 py-10 text-ink shadow-[0_60px_120px_-50px_rgba(0,0,0,0.65)] sm:px-10 sm:py-12">
               <LiveAsk restaurants={assistant} orbSize={128} />
             </div>
           </Reveal>

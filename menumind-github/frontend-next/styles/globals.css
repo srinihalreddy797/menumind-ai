@@ -647,6 +647,26 @@ html[data-theme="evening"] .brand-signature {
 
 
 
+/* ---------- Restaurant page in the evening theme (app/r/[restaurantId]/page.tsx) ----------
+   Its cream sections turn deep chocolate; the intro becomes a candlelit room (the room photo as a
+   dim, warm backdrop) instead of the daytime collage. Daytime is unchanged. */
+html[data-theme="evening"] .rs-light { background-color: #1d120e; }
+html[data-theme="evening"] .rs-quiet { background-color: #23160f; }
+html[data-theme="evening"] .rs-intro { background-color: #1a100c; }
+html[data-theme="evening"] .rs-night { display: block; }
+html[data-theme="evening"] .rs-day { display: none; }
+@media (min-width: 1024px) {
+  html[data-theme="evening"] .rs-intro { min-height: 40rem; display: flex; align-items: center; }
+}
+html[data-theme="evening"] .rs-light .text-chocolate { color: #f5efe4; }
+html[data-theme="evening"] .rs-light .text-caramel-ink { color: #c9a27a; }
+html[data-theme="evening"] .rs-light :is(.text-burgundy, em.text-burgundy) { color: #e2c195; }
+html[data-theme="evening"] .rs-light .bg-chocolate { background-color: #e2c195; color: #2e1c16; }
+html[data-theme="evening"] .rs-light .bg-chocolate:hover { background-color: #ecd2aa; }
+html[data-theme="evening"] .rs-light :is([class*="border-chocolate"], [class*="divide-chocolate"] > *) { border-color: rgb(245 239 228 / 0.14); }
+html[data-theme="evening"] .rs-light .hover\:text-burgundy:hover { color: #e2c195; }
+html[data-theme="evening"] .rs-card { background-color: #2a1a14; color: #f5efe4; }
+
 /* ---------- "How it works" wine spill (components/home/LiquidRiver.tsx) ---------- */
 /* Light drifts downstream along the gold threads; each layer's --cycle is its dash pattern length,
    so loops are seamless. Everything is paused unless the section is on screen ([data-flowing]). */
