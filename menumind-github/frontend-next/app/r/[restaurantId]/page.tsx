@@ -8,7 +8,6 @@ import { RecentlyViewed } from "@/components/menu/RecentlyViewed";
 import { Reveal } from "@/components/motion/Reveal";
 import { LiveAsk } from "@/components/landing/LiveAsk";
 import { PreferencesButton } from "@/components/preferences/PreferencesButton";
-import { CandleRing } from "@/components/restaurant/CandleRing";
 import { TastingMenu } from "@/components/restaurant/TastingMenu";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -51,7 +50,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
   const signature = [...menu.items]
     .sort((a, b) => Number(isDrink(a)) - Number(isDrink(b)) || Number(hasPhoto(b)) - Number(hasPhoto(a)))
     .slice(0, 3);
-  const [lead, second] = signature;
+  const second = signature[1];
 
   // The assistant here knows exactly one restaurant; its suggestions come from this menu.
   const assistant = [
@@ -63,90 +62,63 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
 
   return (
     <main id="main" className="rs-page relative overflow-hidden">
-      {/* 1 · Introduction (cream): the name set large beside a collage of the room and a signature plate */}
-      <section className="rs-light rs-intro relative isolate bg-cream pb-24 pt-14 sm:pb-32 sm:pt-20">
-        {/* Evening only (see .rs-night in globals.css): the room becomes a dim, warm, candlelit backdrop. */}
-        <div aria-hidden className="rs-night pointer-events-none absolute inset-0 -z-10 hidden">
-          <Image src={room.src} alt="" fill sizes="100vw" className="object-cover [filter:brightness(0.55)_saturate(0.9)_sepia(0.25)]" />
+      {/* 1 · Introduction: a candlelit dining room (day and evening): the room photo as a dim, warm backdrop, the name in cream */}
+      <section className="relative isolate flex items-center bg-[#1a100c] pb-24 pt-14 text-cream sm:pb-32 sm:pt-20 lg:min-h-[40rem]">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <Image src={room.src} alt="" fill priority sizes="100vw" className="object-cover [filter:brightness(0.55)_saturate(0.9)_sepia(0.25)]" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(26,16,12,0.78)_0%,rgba(26,16,12,0.9)_100%)] lg:bg-[linear-gradient(90deg,rgba(26,16,12,0.96)_0%,rgba(26,16,12,0.82)_40%,rgba(26,16,12,0.25)_75%,rgba(26,16,12,0.55)_100%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_72%_48%,rgba(226,160,90,0.22)_0%,rgba(183,110,60,0.08)_28%,transparent_55%),radial-gradient(ellipse_120%_100%_at_60%_40%,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
+          {/* candlelight: a warm glow that slowly breathes, and darker edges like a dim dining room */}
+          <div className="candle-glow absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(255,180,100,0.3)_0%,rgba(226,150,80,0.12)_26%,transparent_52%),radial-gradient(circle_at_22%_78%,rgba(255,170,90,0.1)_0%,transparent_32%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_100%_at_60%_40%,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
           <p className="absolute bottom-4 right-5 text-[10px] uppercase tracking-[0.18em] text-cream/55">Illustrative photo</p>
         </div>
         <Container className="grid items-center gap-16 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-6">
-            <p className="reveal-load text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">Welcome to</p>
+            <p className="reveal-load text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel">Welcome to</p>
             {/* Arriving from the home page, the restaurant's name morphs into this heading. */}
             <ViewTransition name={restaurantTransitionName(menu.restaurant_id)} share="morph">
-              <h1 className="mt-5 w-fit text-balance font-display text-[clamp(3.6rem,2.2rem+5.6vw,7.5rem)] font-medium leading-[0.88] tracking-[-0.02em] text-chocolate">
+              <h1 className="mt-5 w-fit text-balance font-display text-[clamp(3.6rem,2.2rem+5.6vw,7.5rem)] font-medium leading-[0.88] tracking-[-0.02em] text-cream">
                 {menu.restaurant_name}
               </h1>
             </ViewTransition>
             <Reveal trigger="load" delay={0.1}>
-              <p className="mt-7 max-w-md font-display text-xl italic leading-snug text-ink-muted">
+              <p className="mt-7 max-w-md font-display text-xl italic leading-snug text-cream/75">
                 {sections > 0 && <>{summary.categories.join(", ")}. </>}
                 {summary.dishCount} {summary.dishCount === 1 ? "dish" : "dishes"}, every one explained before you order.
               </p>
             </Reveal>
 
             <Reveal trigger="load" delay={0.16}>
-              <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-5 border-t border-chocolate/15 pt-6">
+              <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-5 border-t border-cream/15 pt-6">
                 {[
                   { label: "Dishes", value: String(summary.dishCount) },
                   { label: "Vegetarian", value: String(summary.vegCount) },
                   ...(prices ? [{ label: "Prices", value: prices }] : []),
                 ].map((stat) => (
                   <div key={stat.label}>
-                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-caramel-ink">{stat.label}</dt>
-                    <dd className="mt-1 font-display text-3xl text-chocolate">{stat.value}</dd>
+                    <dt className="text-[10px] font-semibold uppercase tracking-[0.22em] text-caramel">{stat.label}</dt>
+                    <dd className="mt-1 font-display text-3xl text-cream">{stat.value}</dd>
                   </div>
                 ))}
               </dl>
             </Reveal>
 
             <Reveal trigger="load" delay={0.22} className="mt-10 flex flex-wrap items-center gap-3">
-              <a href="#menu" className={buttonStyles({ className: "group bg-chocolate text-cream hover:bg-burgundy" })}>
+              <a href="#menu" className={buttonStyles({ className: "group bg-[#e2c195] text-chocolate hover:bg-cream hover:text-chocolate" })}>
                 See the menu
                 <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
               </a>
-              <a href="#ask" className={buttonStyles({ variant: "secondary" })}>
+              <a href="#ask" className={buttonStyles({ variant: "secondary", className: "text-cream shadow-[inset_0_0_0_1px_rgba(226,193,149,0.45)] hover:bg-cream hover:text-chocolate" })}>
                 <MessageCircle className="size-4" aria-hidden />
                 Ask MenuMind
               </a>
-              <Link href={restaurantHref(menu.restaurant_id, "/identify")} className={buttonStyles({ variant: "ghost" })}>
+              <Link href={restaurantHref(menu.restaurant_id, "/identify")} className={buttonStyles({ variant: "ghost", className: "text-cream/80 hover:bg-cream/10 hover:text-cream" })}>
                 <Camera className="size-4" aria-hidden />
                 Identify a dish by photo
               </Link>
             </Reveal>
           </div>
 
-          {/* Evening only: a lit candle in a glowing champagne ring, in place of the collage. */}
-          <CandleRing className="rs-candle mx-auto hidden w-[min(15rem,70%)] lg:col-span-5 lg:col-start-8 lg:w-full lg:max-w-[22rem]" />
-
-          {/* collage: the room in an arch, a signature plate in a circle overlapping it */}
-          <Reveal trigger="load" delay={0.12} className="rs-day relative mx-auto w-full max-w-[34rem] lg:col-span-6">
-            <div className="relative ml-auto aspect-[3/4] w-[78%] overflow-hidden rounded-t-full bg-surface-2">
-              <Image src={room.src} alt={room.alt} fill priority sizes="(min-width: 1024px) 26rem, 78vw" className={`object-cover ${PHOTO_GRADE}`} />
-            </div>
-            {lead && (
-              <Link
-                href={restaurantHref(menu.restaurant_id, `/dish/${encodeURIComponent(lead.dish_id)}`)}
-                prefetch
-                className="group absolute -bottom-8 left-0 w-[52%] rounded-full bg-cream p-2.5 shadow-[0_30px_60px_-30px_rgba(46,28,22,0.55)]"
-                aria-label={`${lead.name}: see the dish`}
-              >
-                <DishVisual
-                  dish={lead}
-                  caption={false}
-                  className="aspect-square rounded-full"
-                  imageClassName="transition-transform duration-[1.4s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
-                  sizes="(min-width: 1024px) 18rem, 52vw"
-                />
-              </Link>
-            )}
-            <p className="absolute -bottom-16 right-0 text-[10px] uppercase tracking-[0.18em] text-ink-faint">
-              {lead && photoNote(lead) === SERVED_CAPTION ? "Room: illustrative photo · plate: restaurant's photo" : "Illustrative photos"}
-            </p>
-          </Reveal>
         </Container>
       </section>
 
