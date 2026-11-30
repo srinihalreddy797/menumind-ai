@@ -1,36 +1,43 @@
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
- * "How it works" helix: wine poured from a glass becomes a double helix (a deep-burgundy strand and
- * a soft-rose strand) twisting around each other down the section, joined by fine champagne-gold
- * rungs like base pairs. The strands cross exactly at each step's bead, with three half-twists
- * between steps; where a strand passes behind, it's thinner and dimmer, so the twist reads in 3D.
+ * "How it works" road: a layered burgundy satin ribbon poured from a glass of red wine, winding
+ * down the section through every step. Every layer is a continuous filled surface that follows
+ * the S-curve (edges computed from the course's normals), stacked from the back:
  *
- * Geometry is computed once per resize from the course's points and normals. Movement is CSS only
- * (light drifts down the strands, the rungs shimmer), so nothing runs per frame in JavaScript.
- * A mask driven by scroll in StoryLine reveals the helix; animations run only while on screen.
+ *   soft shadow → dusty-rose under-sheet → darker burgundy depth rim → wide burgundy surface
+ *   → satin shading and sheen → soft champagne-gold reflections drifting along the surface.
+ *
+ * The rose under-sheet and the sheen drift gently from one side to the other along the length,
+ * so the ribbon seems to turn through space. Geometry is built once per resize; all movement is
+ * CSS. A mask driven by scroll in StoryLine reveals the ribbon; animations run only on screen.
  */
 
 type Point = { x: number; y: number };
-type Props = { d: string; w: number; h: number; source: Point; nodes: Point[] };
+type Props = { d: string; w: number; h: number; source: Point };
 
-type Helix = {
-  glow: string;
-  rose: { back: string; front: string };
-  wine: { back: string; front: string };
-  rungs: string;
-  pearls: Point[];
+type Ribbon = {
+  shadow: string;
+  depth: string;
+  rose: string;
+  surface: string;
+  shade: string;
+  sheen: string;
+  sheenCore: string;
+  glowEdge: string;
+  goldA: string;
+  goldB: string;
 };
 
-/** Distance between the strands' centre lines at their widest (px each side of the course). */
-const AMPLITUDE = 22;
-/** Half-twists between consecutive steps (odd, so the strands cross at every step). */
-const HALF_TWISTS = 3;
+/** Gentle side-to-side drift of the rose under-sheet and the sheen (px), so the ribbon seems to turn. */
+const drift = (t: number) => 9 * Math.sin(2 * Math.PI * (1.6 * t + 0.1));
+/** Soft swelling of the edges, like fabric. */
+const swell = (t: number, k: number, phase: number) => 2.5 * Math.sin(2 * Math.PI * (k * t + phase));
 
-function buildHelix(path: SVGPathElement, nodes: Point[]): Helix | null {
+function buildRibbon(path: SVGPathElement): Ribbon | null {
   const total = path.getTotalLength();
   if (!total) return null;
-  const n = Math.max(120, Math.round(total / 6));
+  const n = Math.max(100, Math.round(total / 7));
   const pts: Array<{ x: number; y: number; nx: number; ny: number; t: number }> = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -40,107 +47,84 @@ function buildHelix(path: SVGPathElement, nodes: Point[]): Helix | null {
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     pts.push({ x: p.x, y: p.y, nx: -(b.y - a.y) / len, ny: (b.x - a.x) / len, t });
   }
+  const at = (q: (typeof pts)[number], off: number) => `${(q.x + q.nx * off).toFixed(1)} ${(q.y + q.ny * off).toFixed(1)}`;
+  const line = (f: (t: number) => number) => "M" + pts.map((q) => at(q, f(q.t))).join(" L");
+  const band = (l: (t: number) => number, r: (t: number) => number) =>
+    "M" + pts.map((q) => at(q, l(q.t))).join(" L") + " L" + [...pts].reverse().map((q) => at(q, r(q.t))).join(" L") + " Z";
 
-  // Where along the course each step's bead sits: the nearest sampled point.
-  const stops = nodes
-    .map((node) => pts.reduce((best, q) => ((q.x - node.x) ** 2 + (q.y - node.y) ** 2 < (best.x - node.x) ** 2 + (best.y - node.y) ** 2 ? q : best)).t)
-    .sort((a, b) => a - b);
-  // Twist angle: piecewise linear in t so it is a multiple of pi (a crossing) exactly at every stop.
-  const turns = (t: number) => {
-    if (stops.length < 2) return (t * 12) * Math.PI;
-    let i = stops.findIndex((s) => t < s);
-    if (i === -1) i = stops.length;
-    const lo = Math.min(Math.max(i - 1, 0), stops.length - 2);
-    const s0 = stops[lo];
-    const s1 = stops[lo + 1];
-    return (lo + (t - s0) / (s1 - s0)) * HALF_TWISTS * Math.PI;
-  };
-
-  const strand = (side: 1 | -1) => {
-    const back: string[] = [];
-    const front: string[] = [];
-    let run: string[] = [];
-    let runFront: boolean | null = null;
-    const flush = () => {
-      if (run.length > 1) (runFront ? front : back).push("M" + run.join(" L"));
-      run = [];
-    };
-    for (const q of pts) {
-      const angle = turns(q.t);
-      const off = side * AMPLITUDE * Math.sin(angle);
-      const isFront = side * Math.cos(angle) > 0;
-      const xy = `${(q.x + q.nx * off).toFixed(1)} ${(q.y + q.ny * off).toFixed(1)}`;
-      if (runFront !== null && isFront !== runFront) {
-        run.push(xy); // overlap one point so runs join without a gap
-        flush();
-      }
-      runFront = isFront;
-      run.push(xy);
-    }
-    flush();
-    return { back: back.join(" "), front: front.join(" ") };
-  };
-
-  // Rungs every ~16px where the strands are apart enough to show one.
-  const rungs: string[] = [];
-  const pearls: Point[] = [];
-  const step = Math.max(1, Math.round(16 / (total / n)));
-  for (let i = 0; i < pts.length; i += step) {
-    const q = pts[i];
-    const off = AMPLITUDE * Math.sin(turns(q.t));
-    if (Math.abs(off) < AMPLITUDE * 0.3) continue;
-    const a = { x: q.x + q.nx * off, y: q.y + q.ny * off };
-    const b = { x: q.x - q.nx * off, y: q.y - q.ny * off };
-    rungs.push(`M${a.x.toFixed(1)} ${a.y.toFixed(1)} L${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
-    pearls.push(a, b);
-  }
-
+  const surfL = (t: number) => -25 + 0.6 * drift(t) + swell(t, 2.3, 0);
+  const surfR = (t: number) => 25 + 0.6 * drift(t) + swell(t, 2.7, 0.4);
   return {
-    glow: "M" + pts.map((q) => `${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join(" L"),
-    rose: strand(-1),
-    wine: strand(1),
-    rungs: rungs.join(" "),
-    pearls,
+    shadow: band((t) => -38 + swell(t, 2.1, 0.2), (t) => 38 + swell(t, 2.5, 0.6)),
+    depth: band((t) => -29 + swell(t, 2.1, 0.2), (t) => 30 + swell(t, 2.5, 0.6)),
+    rose: band((t) => -35 + drift(t), (t) => 35 + drift(t)),
+    surface: band(surfL, surfR),
+    shade: band((t) => 7 + 0.6 * drift(t), surfR),
+    sheen: band((t) => -19 + 0.6 * drift(t), (t) => -5 + 0.6 * drift(t)),
+    sheenCore: band((t) => -14 + 0.6 * drift(t), (t) => -10 + 0.6 * drift(t)),
+    glowEdge: line(surfL),
+    goldA: line((t) => -12 + 0.6 * drift(t)),
+    goldB: line((t) => 15 + 0.6 * drift(t)),
   };
 }
 
-export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source, nodes }, revealRef) {
+export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source }, revealRef) {
   const id = useId().replace(/:/g, "");
-  const ids = { wine: `hx-wine-${id}`, rose: `hx-rose-${id}`, soft: `hx-soft-${id}`, reveal: `hx-reveal-${id}` };
+  const ids = {
+    depth: `sr-depth-${id}`,
+    rose: `sr-rose-${id}`,
+    surface: `sr-surface-${id}`,
+    shadow: `sr-shadow-${id}`,
+    soft: `sr-soft-${id}`,
+    softer: `sr-softer-${id}`,
+    reveal: `sr-reveal-${id}`,
+  };
   const flow = (cycle: number) => ({ "--cycle": `${cycle}px` }) as CSSProperties;
   const course = useRef<SVGPathElement>(null);
-  const [helix, setHelix] = useState<Helix | null>(null);
-  const nodeKey = nodes.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(" ");
+  const [ribbon, setRibbon] = useState<Ribbon | null>(null);
 
-  // Rebuild the helix whenever the course or the steps move (i.e. the section was resized).
+  // Rebuild the ribbon whenever the course changes (i.e. the section was resized).
   useLayoutEffect(() => {
-    if (course.current) setHelix(buildHelix(course.current, nodes));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, nodeKey]);
+    if (course.current) setRibbon(buildRibbon(course.current));
+  }, [d]);
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
       <defs>
-        <linearGradient id={ids.wine} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#6a1029" />
-          <stop offset="0.5" stopColor="#8a1f3c" />
-          <stop offset="1" stopColor="#6e1430" />
+        {/* Colour drifts gently down the ribbon's length. */}
+        <linearGradient id={ids.depth} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#4a0c1d" />
+          <stop offset="0.5" stopColor="#5a1224" />
+          <stop offset="1" stopColor="#4d0e1f" />
         </linearGradient>
         <linearGradient id={ids.rose} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#e7b3b8" />
-          <stop offset="0.5" stopColor="#f0c6c6" />
-          <stop offset="1" stopColor="#dc9da5" />
+          <stop offset="0" stopColor="#d9a1aa" />
+          <stop offset="0.35" stopColor="#e6b7bc" />
+          <stop offset="0.7" stopColor="#d495a0" />
+          <stop offset="1" stopColor="#e2afb5" />
         </linearGradient>
+        <linearGradient id={ids.surface} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#7d1832" />
+          <stop offset="0.3" stopColor="#95243f" />
+          <stop offset="0.6" stopColor="#7a1630" />
+          <stop offset="1" stopColor="#8d203b" />
+        </linearGradient>
+        <filter id={ids.shadow} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="11" />
+        </filter>
         <filter id={ids.soft} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="12" />
+          <feGaussianBlur stdDeviation="3.5" />
+        </filter>
+        <filter id={ids.softer} x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="1.4" />
         </filter>
         {/* Scroll reveal: a wide stroke along the course, drawn by StoryLine. */}
         <mask id={ids.reveal} maskUnits="userSpaceOnUse" x={-300} y={-300} width={w + 600} height={h + 600}>
-          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={84} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
+          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={98} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
         </mask>
       </defs>
 
-      {/* The course itself, used only to measure the helix. */}
+      {/* The course itself, used only to measure the ribbon. */}
       <path ref={course} d={d} fill="none" stroke="none" />
 
       {/* Ripples where the wine lands. */}
@@ -149,28 +133,28 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
         <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#c98692" strokeWidth={1.1} className="pour-ring pour-ring-late" />
       </g>
 
-      {helix && (
-        <g mask={`url(#${ids.reveal})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-          {/* a faint rose glow behind the helix keeps it reading as liquid */}
-          <path d={helix.glow} stroke="#d99aa4" strokeOpacity={0.28} strokeWidth={58} filter={`url(#${ids.soft})`} />
-          {/* back halves of both strands: thinner and dimmer, as if further away */}
-          <path d={helix.rose.back} stroke={`url(#${ids.rose})`} strokeOpacity={0.6} strokeWidth={6.5} />
-          <path d={helix.wine.back} stroke={`url(#${ids.wine})`} strokeOpacity={0.55} strokeWidth={6.5} />
-          {/* gold rungs between the strands, like base pairs */}
-          <g className="helix-rungs">
-            <path d={helix.rungs} stroke="#d4ad6a" strokeOpacity={0.75} strokeWidth={1.4} />
-            {helix.pearls.map((p, i) => (
-              <circle key={i} cx={p.x} cy={p.y} r={1.9} fill="#f0d9a8" stroke="none" />
-            ))}
+      {ribbon && (
+        <g mask={`url(#${ids.reveal})`}>
+          {/* soft shadow cast on the paper */}
+          <path d={ribbon.shadow} fill="#4a1020" fillOpacity={0.2} filter={`url(#${ids.shadow})`} transform="translate(0 14)" />
+          {/* dusty-rose under-sheet, the widest layer, peeking out on one side and then the other */}
+          <path d={ribbon.rose} fill={`url(#${ids.rose})`} />
+          {/* darker burgundy rim just around the surface, for depth */}
+          <path d={ribbon.depth} fill={`url(#${ids.depth})`} />
+          {/* the wide burgundy surface */}
+          <path d={ribbon.surface} fill={`url(#${ids.surface})`} />
+          {/* satin: a soft shaded side and a soft light sheen on the other */}
+          <path d={ribbon.shade} fill="#3f0918" fillOpacity={0.38} filter={`url(#${ids.soft})`} />
+          <g className="satin-sheen">
+            <path d={ribbon.sheen} fill="#c4566f" fillOpacity={0.55} filter={`url(#${ids.soft})`} />
+            <path d={ribbon.sheenCore} fill="#f2bcc6" fillOpacity={0.38} filter={`url(#${ids.softer})`} />
           </g>
-          {/* front halves: full width, with a fine highlight and light drifting downstream */}
-          <path d={helix.rose.front} stroke={`url(#${ids.rose})`} strokeWidth={11} />
-          <path d={helix.rose.front} stroke="#fff4f1" strokeOpacity={0.7} strokeWidth={2.2} />
-          <path d={helix.wine.front} stroke={`url(#${ids.wine})`} strokeWidth={11} />
-          <path d={helix.wine.front} stroke="#c95a75" strokeOpacity={0.55} strokeWidth={2.4} />
-          <path d={helix.rose.front} stroke="#fff0cc" strokeWidth={2.6} strokeDasharray="40 160" className="river-glint" style={flow(200)} />
-          <path d={helix.wine.front} stroke="#f3dca8" strokeWidth={2.2} strokeDasharray="28 140" className="river-ripple" style={flow(168)} />
-          <path d={helix.wine.front} stroke="#fffaf0" strokeWidth={3} strokeDasharray="1 110" className="river-sparkle" style={flow(111)} />
+          {/* a subtle glowing edge along the lit side */}
+          <path d={ribbon.glowEdge} fill="none" stroke="#f4d2d8" strokeOpacity={0.55} strokeWidth={1.6} filter={`url(#${ids.softer})`} />
+          {/* champagne-gold reflections: broken, soft, drifting downstream (never continuous rails) */}
+          <path d={ribbon.goldA} fill="none" stroke="#ecd29a" strokeOpacity={0.85} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="110 260" className="river-glint" filter={`url(#${ids.softer})`} style={flow(370)} />
+          <path d={ribbon.goldB} fill="none" stroke="#e2c487" strokeOpacity={0.45} strokeWidth={1.4} strokeLinecap="round" strokeDasharray="60 330" className="river-ripple" filter={`url(#${ids.softer})`} style={flow(390)} />
+          <path d={ribbon.goldA} fill="none" stroke="#fff6e2" strokeWidth={2.4} strokeLinecap="round" strokeDasharray="1 170" className="river-sparkle" style={flow(171)} />
         </g>
       )}
     </svg>
