@@ -32,6 +32,14 @@
   --color-nonveg: #b23a2a;
   --color-danger: #b3412e;
 
+  /* Restaurant pages: editorial chocolate & cream (components/restaurant). */
+  --color-chocolate: #2e1c16;
+  --color-chocolate-soft: #3c261d;
+  --color-burgundy: #5a1a26;
+  --color-caramel: #b78a69; /* decorative; text uses caramel-ink (5:1 on cream) */
+  --color-caramel-ink: #87593b;
+  --color-cream: #f5efe4;
+
   --radius-card: 1.25rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
