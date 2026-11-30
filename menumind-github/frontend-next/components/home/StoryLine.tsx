@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from "react";
 
 import { AskSketch, BowlSketch, LensSketch, QrSketch, StorefrontSketch } from "@/components/art/Sketches";
-import { LiquidRiver, POUR, PourVessel } from "@/components/home/LiquidRiver";
+import { LiquidRiver, WINE_GLASS, WineGlass } from "@/components/home/LiquidRiver";
 
 type Stage = { n: string; title: string; text: string; Icon: ComponentType<SVGProps<SVGSVGElement>> };
 
@@ -141,10 +141,13 @@ export function StoryLine() {
 
   return (
     <>
-      {/* Desktop: a river of warm liquid, poured at the top, winds through the five steps */}
+      {/* Desktop: a layered ribbon of wine, poured from a glass at the top, winds through the five steps */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
-        {/* the vessel's spout (150, 68 in its 160x140 box) sits over the pour stream */}
-        <PourVessel className="absolute size-40" style={{ left: source.x - 150, top: source.y - POUR - 68 }} />
+        {/* the glass pours from its rim; its stream ends at the box's bottom, where the ribbon begins */}
+        <WineGlass
+          className="absolute z-[11]"
+          style={{ left: source.x - WINE_GLASS.pourX, top: source.y - WINE_GLASS.height, width: WINE_GLASS.width, height: WINE_GLASS.height }}
+        />
         <LiquidRiver ref={reveal} d={d} w={box.w} h={box.h} source={source} />
         {NODES.map((node, i) => (
           <span
@@ -174,7 +177,7 @@ export function StoryLine() {
         })}
       </div>
 
-      {/* Mobile / tablet: the same liquid as a narrow channel running down the steps */}
+      {/* Mobile / tablet: the same layered ribbon as a narrow channel running down the steps */}
       <ol ref={rail} className="relative space-y-14 pl-12 lg:hidden">
         <span aria-hidden className="liquid-rail absolute bottom-2 left-[11px] top-2 w-2.5 rounded-full" />
         {STAGES.map((stage) => (

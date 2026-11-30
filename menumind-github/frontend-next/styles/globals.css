@@ -617,17 +617,26 @@ html[data-theme="evening"] .surface {
 
 
 
-/* ---------- "How it works" liquid river (components/home/LiquidRiver.tsx) ---------- */
-/* Highlights slide downstream; each layer's --cycle is its dash pattern length, so loops are seamless.
-   Everything is paused unless the section is on screen ([data-flowing], set by StoryLine). */
-.river-current { animation: river-flow 7s linear infinite paused; }
-.river-glint { animation: river-flow 2.6s linear infinite paused; }
-.river-ripple { animation: river-flow 1.6s linear infinite paused; }
-.river-sparkle { animation: river-flow 3.4s linear infinite paused; }
+/* ---------- "How it works" layered wine ribbon (components/home/LiquidRiver.tsx) ---------- */
+/* Light drifts downstream along the gold threads; each layer's --cycle is its dash pattern length,
+   so loops are seamless. Everything is paused unless the section is on screen ([data-flowing]). */
+.river-glint { animation: river-flow 2.8s linear infinite paused; }
+.river-ripple { animation: river-flow 2.1s linear infinite paused; }
+.river-sparkle { animation: river-flow 3.6s linear infinite paused; }
 @keyframes river-flow {
   to { stroke-dashoffset: calc(-1 * var(--cycle)); }
 }
-/* Rings where the pour meets the river. */
+/* The sheets sway against each other a little, like layers of liquid fabric. */
+.ribbon-sheet {
+  animation: sheet-sway 7s ease-in-out infinite alternate paused;
+}
+.ribbon-sheet-b { animation-duration: 5.5s; animation-direction: alternate-reverse; }
+.ribbon-sheet-c { animation-duration: 6.3s; animation-delay: -2s; }
+@keyframes sheet-sway {
+  from { transform: translate(-1.5px, -1px); }
+  to { transform: translate(1.5px, 1.5px); }
+}
+/* Rings where the wine lands. */
 .pour-ring {
   transform-box: fill-box;
   transform-origin: center;
@@ -639,25 +648,34 @@ html[data-theme="evening"] .surface {
   0% { opacity: 0.7; transform: scale(0.4); }
   100% { opacity: 0; transform: scale(1.6); }
 }
-/* The vessel sways a touch as it pours. */
-.pour-vessel { animation: pour-sway 5s ease-in-out infinite alternate paused; }
-@keyframes pour-sway {
-  from { transform: rotate(-2deg); }
-  to { transform: rotate(2deg); }
+/* The glass floats gently; its shadow on the paper breathes with it. */
+.wine-glass { animation: glass-float 6s ease-in-out infinite alternate paused; }
+@keyframes glass-float {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-8px) rotate(1deg); }
 }
-[data-flowing] :is(.river-current, .river-glint, .river-ripple, .river-sparkle, .pour-ring, .pour-vessel),
+.wine-glass-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glass-shadow 6s ease-in-out infinite alternate paused;
+}
+@keyframes glass-shadow {
+  from { transform: scale(1); opacity: 0.18; }
+  to { transform: scale(0.88); opacity: 0.12; }
+}
+[data-flowing] :is(.river-glint, .river-ripple, .river-sparkle, .ribbon-sheet, .pour-ring, .wine-glass, .wine-glass-shadow),
 [data-flowing] .liquid-rail::after {
   animation-play-state: running;
 }
 
-/* Milestones: copper beads on the river that light up as their step arrives. */
+/* Milestones: rose-gold pearls on the ribbon that light up as their step arrives. */
 .liquid-node {
   z-index: 12;
   opacity: 0.55;
-  background: radial-gradient(circle at 35% 30%, #fff1dc 0%, #f0b37b 28%, #b8582f 62%, #5c1e12 100%);
+  background: radial-gradient(circle at 35% 30%, #fff7f3 0%, #f3cfcd 30%, #c27f8c 64%, #6e1430 100%);
   box-shadow:
-    0 0 0 3px rgb(255 241 220 / 0.55),
-    0 4px 10px -2px rgb(80 20 20 / 0.45);
+    0 0 0 3px rgb(255 247 243 / 0.6),
+    0 4px 10px -2px rgb(91 26 44 / 0.4);
   transition:
     opacity 0.6s ease,
     transform 0.6s var(--ease-out-expo),
@@ -667,42 +685,43 @@ html[data-theme="evening"] .surface {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1.35);
   box-shadow:
-    0 0 0 4px rgb(255 241 220 / 0.8),
-    0 0 18px 6px rgb(240 179 123 / 0.65),
-    0 0 46px 14px rgb(196 95 42 / 0.35);
+    0 0 0 4px rgb(255 247 243 / 0.85),
+    0 0 0 5px rgb(212 173 106 / 0.6),
+    0 0 18px 6px rgb(236 192 194 / 0.7),
+    0 0 46px 14px rgb(173 95 113 / 0.3);
 }
 ol .liquid-node[data-reached] {
   transform: scale(1.3);
 }
 
-/* Mobile: a narrow channel of the same liquid with a sheen flowing down it. */
+/* Mobile: a narrow channel of the same layered ribbon, with light flowing down it. */
 .liquid-rail {
   overflow: hidden;
-  background: linear-gradient(180deg, #7a1d2b, #a5452c 22%, #c45f2a 45%, #8a2430 68%, #c86a30 88%, #8c2a2c);
+  background: linear-gradient(90deg, #c27f8c 0 22%, #d4ad6a 22% 28%, #ecc0c2 28% 62%, #7d1a36 62% 100%);
   box-shadow:
-    inset 2px 0 2px rgb(255 220 180 / 0.35),
-    inset -2px 0 3px rgb(40 8 12 / 0.4),
-    0 6px 14px -4px rgb(90 26 22 / 0.35);
+    0 0 0 1px rgb(212 173 106 / 0.35),
+    0 6px 14px -4px rgb(91 26 44 / 0.3);
 }
 .liquid-rail::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 0 38%, rgb(255 236 210 / 0.75) 50%, transparent 62% 100%);
+  background: linear-gradient(180deg, transparent 0 38%, rgb(255 240 204 / 0.8) 50%, transparent 62% 100%);
   background-size: 100% 240px;
-  animation: rail-flow 2.6s linear infinite paused;
+  animation: rail-flow 2.8s linear infinite paused;
 }
 @keyframes rail-flow {
   to { background-position: 0 240px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .river-current,
   .river-glint,
   .river-ripple,
   .river-sparkle,
+  .ribbon-sheet,
   .pour-ring,
-  .pour-vessel,
+  .wine-glass,
+  .wine-glass-shadow,
   .liquid-rail::after {
     animation: none !important;
   }
