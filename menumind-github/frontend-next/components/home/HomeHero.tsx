@@ -21,7 +21,7 @@ const CAPABILITIES = [
 
 export function HomeHero() {
   return (
-    <section className="relative isolate overflow-hidden bg-[var(--hero-bg)] pb-16 pt-28 sm:pt-32 lg:min-h-[100svh] lg:pb-24">
+    <section className="relative isolate overflow-hidden bg-[var(--hero-bg)] pb-16 pt-28 sm:pt-32 lg:min-h-[100svh] lg:pb-24 lg:pt-[6.25rem]">
       {/* Warm editorial environment: tonal light, caramel glow behind the burger, paper grain, soft fade into the page. */}
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_60%_at_12%_18%,var(--hero-glow)_0%,transparent_60%)]" />
@@ -31,7 +31,8 @@ export function HomeHero() {
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
       </div>
       <Container className="grid items-center gap-12 lg:grid-cols-[1.02fr_1fr] lg:gap-6">
-        <div className="relative z-10 max-w-2xl">
+        {/* Text starts just under the top bar (not centred against the taller burger column). */}
+        <div className="relative z-10 max-w-2xl lg:self-start">
           <Reveal trigger="load">
             <p className="eyebrow !text-[var(--hero-accent)]">MenuMind AI · your dining companion</p>
           </Reveal>
