@@ -1,4 +1,4 @@
-import { forwardRef, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
  * "How it works" road: one continuous, organically flowing spill of wine, poured from the glass
@@ -262,12 +262,59 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
 });
 
 /**
- * A glass of deep red wine, tilted and pouring from its rim. Box is 200x240; the wine leaves the
- * rim at (180.5, 73) and the stream falls to the box's bottom edge, where the ribbon begins.
+ * The wine glass that pours the spill: full and upright at first, then (driven by scroll through
+ * `setProgress(0..1)`) it tips forward about its foot and comes down, wine pours from the lowest
+ * point of the rim, the level inside drops, and the nearly empty glass comes to rest on its side,
+ * bowl and foot on the line where the spill begins, its mouth at the pool.
+ *
+ * Everything (glass, wine level, stream, shadow) is placed from one progress value, so they stay
+ * in step. The wine is a screen-level rectangle clipped to the bowl, so its surface stays level as
+ * the glass turns; it can never sit above the rim's lowest point, which is what makes it pour.
+ *
+ * Box is 270x300; its bottom edge (y 300) is the top of the section, where the spill starts at x 241.
  */
-export const WINE_GLASS = { width: 200, height: 240, pourX: 180.5 };
+export const WINE_GLASS = { width: 270, height: 300, landX: 241 };
 
-export function WineGlass({ className, style }: { className?: string; style?: CSSProperties }) {
+export type WineGlassHandle = { setProgress: (p: number) => void };
+
+// Glass geometry, drawn upright in its own units, then placed in the box at (GX, GY).
+const BOWL = "M22 20 C20 62 32 96 60 100 C88 96 100 62 98 20 Z";
+const BOWL_INNER = "M25 22 C23.5 61 34 92.5 60 96.5 C86 92.5 96.5 61 95 22";
+const GX = 40;
+const GY = 60; // upright, the glass stands where the poured glass used to float
+/** The glass drifts this far (px) back from its upright spot as it topples: its foot slides
+ * back as the bowl swings over, so the path is an arc rather than a straight drop. */
+const DRIFT = 32;
+const PIVOT = { x: 60, y: 170 }; // the foot: the glass tips over about its base
+const FILL_Y = 36; // wine surface when upright: a generous pour, so it starts spilling early in the tip
+const TILT = 87; // at rest on its side: bowl and foot both touch the ground
+const GROUND = WINE_GLASS.height - 1;
+const LAND = { x: WINE_GLASS.landX, y: WINE_GLASS.height + 7 };
+
+const cubic = (p0: number, p1: number, p2: number, p3: number, t: number) =>
+  (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3;
+/** Points around the bowl's outline (for finding its lowest point as it turns). */
+const BOWL_POINTS = Array.from({ length: 13 }, (_, i) => i / 12).flatMap((t) => [
+  { x: cubic(22, 20, 32, 60, t), y: cubic(20, 62, 96, 100, t) },
+  { x: cubic(60, 88, 100, 98, t), y: cubic(100, 96, 62, 20, t) },
+]);
+const FOOT_POINTS = Array.from({ length: 16 }, (_, i) => (i / 16) * 2 * Math.PI).map((a) => ({ x: 60 + 30 * Math.cos(a), y: 172 + 6 * Math.sin(a) }));
+const OUTLINE = [...BOWL_POINTS, ...FOOT_POINTS];
+const RIM = Array.from({ length: 12 }, (_, i) => (i / 12) * 2 * Math.PI).map((a) => ({ x: 60 + 38 * Math.cos(a), y: 20 + 5.5 * Math.sin(a) }));
+
+const clamp01 = (x: number) => Math.min(Math.max(x, 0), 1);
+const easeInOut = (x: number) => x * x * (3 - 2 * x);
+/**
+ * How far over the glass is (0..1, a touch more near the end): a slow start, a smooth tip, and a
+ * small overshoot that settles back as it comes to rest: inertia.
+ */
+const tip = (x: number) => {
+  const base = x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2;
+  const settle = 0.07 * Math.sin(Math.PI * clamp01((x - 0.72) / 0.28));
+  return base + settle;
+};
+
+export const WineGlass = forwardRef<WineGlassHandle, { className?: string; style?: CSSProperties }>(function WineGlass({ className, style }, ref) {
   const id = useId().replace(/:/g, "");
   const g = {
     glass: `wg-glass-${id}`,
@@ -277,18 +324,136 @@ export function WineGlass({ className, style }: { className?: string; style?: CS
     bowl: `wg-bowl-${id}`,
     shadow: `wg-shadow-${id}`,
   };
-  // The glass is drawn upright, then tilted 40° about its bowl (60, 100) and moved into the box.
-  const tilt = "translate(40 10) rotate(40 60 100)";
-  const bowl = "M22 20 C20 62 32 96 60 100 C88 96 100 62 98 20 Z";
+  const glassRef = useRef<SVGGElement>(null);
+  const wineRef = useRef<SVGGElement>(null);
+  const sloshRef = useRef<SVGGElement>(null);
+  const levelRef = useRef<SVGRectElement>(null);
+  const surfaceRef = useRef<SVGPathElement>(null);
+  const filmRef = useRef<SVGPathElement>(null);
+  const streamRef = useRef<SVGPathElement>(null);
+  const glintRef = useRef<SVGPathElement>(null);
+  const shadowRef = useRef<SVGEllipseElement>(null);
   const flow = (cycle: number) => ({ "--cycle": `${cycle}px` }) as CSSProperties;
+
+  const progress = useRef(0);
+  // The wine lags the glass a little as it turns (slosh), then relaxes level again.
+  const motion = useRef({ angle: 0, slosh: 0, pivotX: 0, level: 0, frame: 0 });
+  const applySlosh = () => {
+    const m = motion.current;
+    sloshRef.current?.setAttribute("transform", `rotate(${m.slosh.toFixed(2)} ${m.pivotX.toFixed(1)} ${m.level.toFixed(1)})`);
+  };
+  const relax = () => {
+    const m = motion.current;
+    m.slosh *= 0.86;
+    applySlosh();
+    m.frame = Math.abs(m.slosh) > 0.05 ? requestAnimationFrame(relax) : 0;
+  };
+
+  const pose = (p: number) => {
+    progress.current = p;
+    const angle = TILT * tip(clamp01((p - 0.05) / 0.8));
+    const rad = (angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const turn = (q: { x: number; y: number }) => ({
+      x: GX + PIVOT.x + (q.x - PIVOT.x) * cos - (q.y - PIVOT.y) * sin,
+      y: GY + PIVOT.y + (q.x - PIVOT.x) * sin + (q.y - PIVOT.y) * cos,
+    });
+    // It comes down as it tips, and ends resting on the ground (never through it).
+    const lowest = Math.max(...OUTLINE.map((q) => turn(q).y));
+    const sink = (GROUND - lowest) * easeInOut(clamp01((p - 0.1) / 0.75));
+    const shift = DRIFT * (1 - easeInOut(clamp01((p - 0.05) / 0.85)));
+    const map = (q: { x: number; y: number }) => {
+      const r = turn(q);
+      return { x: r.x + shift, y: r.y + sink };
+    };
+
+    const full = map({ x: 60, y: FILL_Y }).y;
+    const lip = RIM.map(map).reduce((a, b) => (b.y > a.y ? b : a)); // the rim's lowest point: where the wine leaves
+    const bottom = Math.max(...BOWL_POINTS.map((q) => map(q).y));
+    // The wine can't stand above the lip, so tipping past it pours wine out and lowers the level.
+    const level = Math.max(full, lip.y);
+    const pouring = lip.y >= full - 0.5;
+    const remaining = clamp01((bottom - level) / (100 - FILL_Y));
+    const stream = pouring ? remaining : 0;
+
+    glassRef.current?.setAttribute("transform", `translate(${(GX + shift).toFixed(2)} ${(GY + sink).toFixed(2)}) rotate(${angle.toFixed(2)} ${PIVOT.x} ${PIVOT.y})`);
+    // undo the glass's transform, so the wine below is drawn in box (screen) units: a level surface
+    wineRef.current?.setAttribute("transform", `rotate(${(-angle).toFixed(2)} ${PIVOT.x} ${PIVOT.y}) translate(${(-(GX + shift)).toFixed(2)} ${(-(GY + sink)).toFixed(2)})`);
+    levelRef.current?.setAttribute("y", level.toFixed(2));
+    surfaceRef.current?.setAttribute("d", `M-200 ${level.toFixed(2)} H500`);
+    surfaceRef.current?.setAttribute("opacity", remaining > 0.03 ? "0.9" : "0");
+    // a thin film of wine left on the glass wall once it has started to pour
+    filmRef.current?.setAttribute("opacity", (0.16 * clamp01((1 - remaining) * 3)).toFixed(3));
+
+    const m = motion.current;
+    const centre = map({ x: 60, y: 60 });
+    m.slosh = Math.max(-6, Math.min(6, m.slosh * 0.6 - (angle - m.angle) * 0.9));
+    m.angle = angle;
+    m.pivotX = centre.x;
+    m.level = level;
+    applySlosh();
+    if (!m.frame && Math.abs(m.slosh) > 0.05) m.frame = requestAnimationFrame(relax);
+
+    // The stream: leaves the lip with a little forward momentum, narrows as it falls, and spreads
+    // as it meets the pool at the start of the spill.
+    const fall = LAND.y - lip.y;
+    const show = stream > 0.03 && fall > 10;
+    if (show) {
+      const P = [lip, { x: lip.x + 6 + 10 * clamp01(angle / 60), y: lip.y + 4 }, { x: LAND.x + 1, y: LAND.y - fall * 0.45 }, LAND];
+      const width = 1.4 + 6 * Math.sqrt(stream);
+      const N = 24;
+      const left: string[] = [];
+      const right: string[] = [];
+      for (let k = 0; k <= N; k++) {
+        const s = k / N;
+        const x = cubic(P[0].x, P[1].x, P[2].x, P[3].x, s);
+        const y = cubic(P[0].y, P[1].y, P[2].y, P[3].y, s);
+        const s2 = Math.min(1, s + 0.01);
+        const s1 = Math.max(0, s - 0.01);
+        const dx = cubic(P[0].x, P[1].x, P[2].x, P[3].x, s2) - cubic(P[0].x, P[1].x, P[2].x, P[3].x, s1);
+        const dy = cubic(P[0].y, P[1].y, P[2].y, P[3].y, s2) - cubic(P[0].y, P[1].y, P[2].y, P[3].y, s1);
+        const l = Math.hypot(dx, dy) || 1;
+        const half = (width * (1 - 0.42 * s) + width * 1.4 * clamp01((s - 0.86) / 0.14) ** 2) / 2;
+        left.push(`${(x - (dy / l) * half).toFixed(1)} ${(y + (dx / l) * half).toFixed(1)}`);
+        right.push(`${(x + (dy / l) * half).toFixed(1)} ${(y - (dx / l) * half).toFixed(1)}`);
+      }
+      streamRef.current?.setAttribute("d", `M${left.join(" L")} L${right.reverse().join(" L")} Z`);
+      glintRef.current?.setAttribute(
+        "d",
+        `M${P[0].x.toFixed(1)} ${P[0].y.toFixed(1)} C${P[1].x.toFixed(1)} ${P[1].y.toFixed(1)} ${P[2].x.toFixed(1)} ${P[2].y.toFixed(1)} ${P[3].x} ${P[3].y - 3}`,
+      );
+    }
+    for (const el of [streamRef.current, glintRef.current]) if (el) el.style.opacity = show ? "1" : "0";
+
+    // Shadow on the ground: closer, darker and longer as the glass comes down and lies over.
+    const near = clamp01(1 - (GROUND - map(PIVOT).y - 8) / 110);
+    const shadow = shadowRef.current;
+    if (shadow) {
+      shadow.setAttribute("cx", ((map(PIVOT).x + map({ x: 60, y: 20 }).x) / 2).toFixed(1));
+      shadow.setAttribute("cy", (GROUND + 1).toFixed(1));
+      shadow.setAttribute("rx", (36 + 60 * clamp01(angle / TILT)).toFixed(1));
+      shadow.setAttribute("opacity", (0.07 + 0.15 * near).toFixed(3));
+    }
+  };
+
+  useImperativeHandle(ref, () => ({ setProgress: pose }));
+  // Place the glass once on mount; after that only setProgress moves it (re-renders don't reset it).
+  useLayoutEffect(() => {
+    pose(progress.current);
+    const m = motion.current;
+    return () => cancelAnimationFrame(m.frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <svg viewBox="0 0 200 240" aria-hidden className={className} style={style} overflow="visible">
+    <svg viewBox={`0 0 ${WINE_GLASS.width} ${WINE_GLASS.height}`} aria-hidden className={className} style={style} overflow="visible">
       <defs>
         <linearGradient id={g.glass} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="0.25" stopColor="#ffffff" stopOpacity="0.12" />
-          <stop offset="0.7" stopColor="#ffffff" stopOpacity="0.05" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity="0.4" />
+          <stop offset="0.22" stopColor="#ffffff" stopOpacity="0.1" />
+          <stop offset="0.7" stopColor="#ffffff" stopOpacity="0.04" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0.42" />
         </linearGradient>
         <linearGradient id={g.wine} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#8e1d3c" />
@@ -300,48 +465,52 @@ export function WineGlass({ className, style }: { className?: string; style?: CS
           <stop offset="0.5" stopColor="#d9c9c9" stopOpacity="0.35" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0.7" />
         </linearGradient>
-        <linearGradient id={g.stream} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#4a0a1c" />
-          <stop offset="0.45" stopColor="#8a1d3a" />
-          <stop offset="0.6" stopColor="#d47b8e" />
-          <stop offset="1" stopColor="#5c0c22" />
+        <linearGradient id={g.stream} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={WINE_GLASS.height + 10}>
+          <stop offset="0" stopColor="#7a1631" />
+          <stop offset="0.6" stopColor="#8e1f3b" />
+          <stop offset="1" stopColor="#b24a63" />
         </linearGradient>
         <clipPath id={g.bowl}>
-          <path d={bowl} />
+          <path d={BOWL} />
         </clipPath>
-        <filter id={g.shadow} x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6" />
+        <filter id={g.shadow} x="-50%" y="-200%" width="200%" height="500%">
+          <feGaussianBlur stdDeviation="5" />
         </filter>
       </defs>
 
-      {/* soft shadow on the paper under the floating glass */}
-      <ellipse cx="58" cy="200" rx="46" ry="7" fill="#5b1a2c" opacity="0.18" filter={`url(#${g.shadow})`} className="wine-glass-shadow" />
+      {/* soft shadow on the ground line, following the glass as it comes down */}
+      <ellipse ref={shadowRef} cx="100" cy={GROUND + 1} rx="36" ry="4" fill="#5b1a2c" opacity="0.07" filter={`url(#${g.shadow})`} />
 
-      <g className="wine-glass" style={{ transformOrigin: "100px 100px" }}>
-        {/* The pour: a thin twisting stream from the rim down into the ribbon. It ends 8px below the
-            box so it still meets the ribbon at the top of the glass's float. */}
-        <path d="M180.5 73 C182 120 179 170 180.5 248" fill="none" stroke={`url(#${g.stream})`} strokeWidth={7} strokeLinecap="round" />
-        <path d="M180.5 73 C182 120 179 170 180.5 248" fill="none" stroke="#ffd9df" strokeWidth={1.6} strokeLinecap="round" strokeDasharray="12 30" className="river-glint" style={flow(42)} opacity={0.75} />
-        <g transform={tilt}>
-          {/* wine: level with the pouring lip (kept horizontal on screen by counter-rotating it) */}
-          <g clipPath={`url(#${g.bowl})`}>
-            <rect x="-120" y="73" width="400" height="200" fill={`url(#${g.wine})`} transform="rotate(-40 60 100) translate(-40 -10)" />
-            <path d="M-120 73 H280" stroke="#d96a84" strokeOpacity="0.8" strokeWidth="1.6" transform="rotate(-40 60 100) translate(-40 -10)" />
+      {/* the pour: a tapered stream from the lip down into the pool where the spill begins */}
+      <path ref={streamRef} fill={`url(#${g.stream})`} fillOpacity={0.94} style={{ opacity: 0, transition: "opacity 0.25s" }} />
+      <path ref={glintRef} fill="none" stroke="#ffe3e8" strokeOpacity={0.85} strokeWidth={0.9} strokeLinecap="round" strokeDasharray="10 26" className="river-glint" style={{ ...flow(36), opacity: 0, transition: "opacity 0.25s" }} />
+
+      <g ref={glassRef}>
+        {/* wine: a level surface (in box units) clipped to the bowl */}
+        <g clipPath={`url(#${g.bowl})`}>
+          <path ref={filmRef} d={BOWL} fill="#8e1d3c" opacity="0" />
+          <g ref={wineRef}>
+            <g ref={sloshRef}>
+              <rect ref={levelRef} x="-200" y={GY + FILL_Y} width="700" height="600" fill={`url(#${g.wine})`} />
+              <path ref={surfaceRef} d={`M-200 ${GY + FILL_Y} H500`} stroke="#e07f95" strokeWidth="1.8" />
+            </g>
           </g>
-          {/* glass bowl: near-clear, with a faint edge */}
-          <path d={bowl} fill={`url(#${g.glass})`} stroke="#9c7f85" strokeOpacity="0.45" strokeWidth="1" />
-          <ellipse cx="60" cy="20" rx="38" ry="5.5" fill="none" stroke="#ffffff" strokeOpacity="0.85" strokeWidth="1.2" />
-          <ellipse cx="60" cy="20" rx="38" ry="5.5" fill="none" stroke="#9c7f85" strokeOpacity="0.3" strokeWidth="0.6" />
-          {/* reflections */}
-          <path d="M30 28 C29 55 36 78 50 90" fill="none" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="2.6" strokeLinecap="round" />
-          <path d="M38 30 C38 46 41 58 46 66" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
-          <path d="M90 30 C90 52 85 72 76 86" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.4" strokeLinecap="round" />
-          {/* stem and foot */}
-          <path d="M57.5 99 C58.5 120 58.5 150 56 168 H64 C61.5 150 61.5 120 62.5 99 Z" fill={`url(#${g.stem})`} stroke="#9c7f85" strokeOpacity="0.35" strokeWidth="0.6" />
-          <ellipse cx="60" cy="172" rx="30" ry="6" fill={`url(#${g.stem})`} stroke="#9c7f85" strokeOpacity="0.4" strokeWidth="0.8" />
-          <path d="M36 170.5 C46 168 74 168 84 170.5" fill="none" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="1" />
         </g>
+        {/* glass bowl: near-clear, with a faint edge and the inner wall showing its thickness */}
+        <path d={BOWL} fill={`url(#${g.glass})`} stroke="#9c7f85" strokeOpacity="0.45" strokeWidth="1" />
+        <path d={BOWL_INNER} fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="0.7" />
+        <ellipse cx="60" cy="20" rx="38" ry="5.5" fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="1.4" />
+        <ellipse cx="60" cy="20" rx="38" ry="5.5" fill="none" stroke="#9c7f85" strokeOpacity="0.3" strokeWidth="0.6" />
+        {/* reflections */}
+        <path d="M30 28 C29 55 36 78 50 90" fill="none" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M38 30 C38 46 41 58 46 66" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="1.2" strokeLinecap="round" />
+        <path d="M90 30 C90 52 85 72 76 86" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="1.4" strokeLinecap="round" />
+        {/* stem and foot */}
+        <path d="M57.5 99 C58.5 120 58.5 150 56 168 H64 C61.5 150 61.5 120 62.5 99 Z" fill={`url(#${g.stem})`} stroke="#9c7f85" strokeOpacity="0.35" strokeWidth="0.6" />
+        <path d="M59.2 104 C59.6 125 59.6 148 58.2 164" fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.7" />
+        <ellipse cx="60" cy="172" rx="30" ry="6" fill={`url(#${g.stem})`} stroke="#9c7f85" strokeOpacity="0.4" strokeWidth="0.8" />
+        <path d="M36 170.5 C46 168 74 168 84 170.5" fill="none" stroke="#ffffff" strokeOpacity="0.8" strokeWidth="1" />
       </g>
     </svg>
   );
-}
+});
