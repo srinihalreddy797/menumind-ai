@@ -647,6 +647,24 @@ html[data-theme="evening"] .brand-signature {
 
 
 
+/* ---------- Site header (components/layout/SiteHeader.tsx): a floating cream capsule ---------- */
+.hdr-capsule {
+  background-color: #f5efe4; /* solid: nothing behind ever ghosts through */
+  box-shadow:
+    0 18px 40px -18px rgb(46 28 22 / 0.45),
+    0 0 0 1px rgb(183 138 105 / 0.25);
+}
+.hdr-cta { background-color: #5a1a26; color: #f5efe4; }
+.hdr-cta:hover { background-color: #3a0f18; color: #f5efe4; }
+html[data-theme="evening"] .hdr-capsule {
+  background-color: #2a1a14;
+  box-shadow:
+    0 18px 40px -18px rgb(0 0 0 / 0.6),
+    0 0 0 1px rgb(226 193 149 / 0.2);
+}
+html[data-theme="evening"] .hdr-cta { background-color: #e2c195; color: #2e1c16; }
+html[data-theme="evening"] .hdr-cta:hover { background-color: #ecd2aa; color: #2e1c16; }
+
 /* ---------- Restaurant page in the evening theme (app/r/[restaurantId]/page.tsx) ----------
    Its cream sections turn deep chocolate (the intro is a candlelit room in both themes). */
 html[data-theme="evening"] .rs-light { background-color: #1d120e; }

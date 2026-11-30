@@ -83,13 +83,16 @@ export function SiteHeader() {
         hidden && !open && "-translate-y-full",
       )}
     >
+      {/* At the top of the page the bar is transparent; once scrolled (or with the menu open) it
+          floats as a solid cream capsule just below the top edge (.hdr-capsule in globals.css). */}
+      <div className={cn("transition-[padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", (scrolled || open) && "px-3 pt-3 sm:px-6")}>
       <div
         className={cn(
-          "transition-[background-color,backdrop-filter,box-shadow] duration-500",
-          scrolled || open ? "glass" : "bg-transparent",
+          "mx-auto max-w-6xl rounded-[2rem] transition-[background-color,box-shadow] duration-500",
+          scrolled || open ? "hdr-capsule" : "bg-transparent",
         )}
       >
-        <Container className="flex h-18 items-center justify-between gap-6">
+        <Container className={cn("flex items-center justify-between gap-6 transition-[height,padding] duration-500", scrolled || open ? "h-15 px-3 sm:px-3" : "h-18")}>
           <Link href="/" aria-label="MenuMind AI home" onClick={() => setOpen(false)}>
             <Logo />
           </Link>
@@ -124,7 +127,7 @@ export function SiteHeader() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             {/* Tablet widths (md..lg) show the nav too, so the button shrinks to its icon to fit. */}
-            <ButtonLink href="/scan" size="sm" aria-label="Scan table QR" className="group hidden whitespace-nowrap sm:inline-flex md:max-lg:px-3">
+            <ButtonLink href="/scan" size="sm" aria-label="Scan table QR" className="hdr-cta group hidden whitespace-nowrap sm:inline-flex md:max-lg:px-3">
               <ScanQrIcon />
               <span className="md:max-lg:sr-only">Scan table QR</span>
             </ButtonLink>
@@ -164,7 +167,7 @@ export function SiteHeader() {
                     {link.label}
                   </Link>
                 ))}
-                <ButtonLink href="/scan" className="group mt-3" onClick={() => setOpen(false)}>
+                <ButtonLink href="/scan" className="hdr-cta group mt-3" onClick={() => setOpen(false)}>
                   <ScanQrIcon />
                   Scan table QR
                 </ButtonLink>
@@ -172,6 +175,7 @@ export function SiteHeader() {
             </motion.nav>
           )}
         </AnimatePresence>
+      </div>
       </div>
     </header>
   );
