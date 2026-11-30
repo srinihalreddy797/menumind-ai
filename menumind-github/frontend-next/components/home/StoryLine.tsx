@@ -141,14 +141,21 @@ export function StoryLine() {
 
   return (
     <>
-      {/* Desktop: wine poured from a glass becomes a layered satin ribbon winding through the five steps */}
+      {/* Desktop: wine poured from a glass becomes a twisting satin ribbon winding through the five steps */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
         {/* the glass pours from its rim; its stream ends at the box's bottom, where the ribbon begins */}
         <WineGlass
           className="absolute z-[11]"
           style={{ left: source.x - WINE_GLASS.pourX, top: source.y - WINE_GLASS.height, width: WINE_GLASS.width, height: WINE_GLASS.height }}
         />
-        <LiquidRiver ref={reveal} d={d} w={box.w} h={box.h} source={source} />
+        <LiquidRiver
+          ref={reveal}
+          d={d}
+          w={box.w}
+          h={box.h}
+          source={source}
+          nodes={NODES.map((node) => ({ x: (node.x / 100) * box.w, y: (node.y / 100) * box.h }))}
+        />
         {NODES.map((node, i) => (
           <span
             key={`node-${i}`}
@@ -177,9 +184,9 @@ export function StoryLine() {
         })}
       </div>
 
-      {/* Mobile / tablet: a narrow version of the same ribbon running down the steps */}
+      {/* Mobile / tablet: a slim version of the same twisting ribbon running down the steps */}
       <ol ref={rail} className="relative space-y-14 pl-12 lg:hidden">
-        <span aria-hidden className="liquid-rail absolute bottom-2 left-[6px] top-2 w-3.5 rounded-full" />
+        <span aria-hidden className="liquid-rail absolute bottom-2 left-[5px] top-2 w-4" />
         {STAGES.map((stage) => (
           <li key={stage.n} className="relative">
             <span aria-hidden data-node className="liquid-node absolute -left-[43px] top-3 size-4 rounded-full" />
