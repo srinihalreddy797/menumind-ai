@@ -40,36 +40,6 @@ function scalePath(d: string, w: number, h: number) {
   return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (_, x, y) => `${((+x * w) / 1000).toFixed(1)} ${((+y * h) / 1000).toFixed(1)}`);
 }
 
-/** Radius of the curl the ribbon makes around each step's bead (px). */
-const CURL = 56;
-
-/**
- * Adds a full curl at each step. At every step the course runs vertically (it's the turning point
- * of the S), so a circle drawn beside it, on the side towards the page centre (away from the text),
- * joins it smoothly: the course leaves the step, goes once around the circle and carries on.
- * Returns the course, each curl's centre (where the bead sits) and the point halfway round it.
- */
-function withCurls(d: string, w: number, h: number) {
-  const centres: Array<{ x: number; y: number }> = [];
-  const halfway: Array<{ x: number; y: number }> = [];
-  let out = d;
-  for (const node of NODES) {
-    const x = (node.x / 1000) * w * 10;
-    const y = (node.y / 1000) * h * 10;
-    const key = `${x.toFixed(1)} ${y.toFixed(1)} C`;
-    if (!out.includes(key)) continue;
-    const side = node.x < 50 ? 1 : -1; // curl towards the page centre
-    const far = { x: x + 2 * side * CURL, y };
-    // Heading down at the circle's edge: anticlockwise on screen for a curl to the right, clockwise to the left.
-    const sweep = side > 0 ? 0 : 1;
-    const arcs = `A${CURL} ${CURL} 0 0 ${sweep} ${far.x.toFixed(1)} ${far.y.toFixed(1)} A${CURL} ${CURL} 0 0 ${sweep} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    out = out.replace(key, `${x.toFixed(1)} ${y.toFixed(1)} ${arcs} C`);
-    centres.push({ x: x + side * CURL, y });
-    halfway.push(far);
-  }
-  return { d: out, centres, halfway };
-}
-
 export function StoryLine() {
   const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
@@ -166,13 +136,12 @@ export function StoryLine() {
     };
   }, []);
 
-  const course = withCurls(scalePath(PATH, box.w, box.h), box.w, box.h);
-  const d = course.d;
+  const d = scalePath(PATH, box.w, box.h);
   const source = { x: box.w / 2, y: 0 };
 
   return (
     <>
-      {/* Desktop: wine poured from a glass becomes a satin ribbon that curls around each of the five steps */}
+      {/* Desktop: wine poured from a glass spills and flows down through the five steps */}
       <div ref={section} className="relative hidden h-[1500px] lg:block">
         {/* the glass pours from its rim; its stream ends at the box's bottom, where the ribbon begins */}
         <WineGlass
@@ -185,7 +154,6 @@ export function StoryLine() {
           w={box.w}
           h={box.h}
           source={source}
-          splits={course.halfway}
         />
         {NODES.map((node, i) => (
           <span
@@ -193,8 +161,7 @@ export function StoryLine() {
             aria-hidden
             data-node
             className="liquid-node absolute size-[18px] -translate-x-1/2 -translate-y-1/2 rounded-full"
-            // In the eye of the step's curl (towards the page centre from the step's turning point).
-            style={{ left: `calc(${node.x}% + ${node.x < 50 ? CURL : -CURL}px)`, top: `${node.y}%` }}
+            style={{ left: `${node.x}%`, top: `${node.y}%` }}
           />
         ))}
         {STAGES.map((stage, i) => {
@@ -216,7 +183,7 @@ export function StoryLine() {
         })}
       </div>
 
-      {/* Mobile / tablet: a narrow satin ribbon, with a small swirl of wine circling each step's bead */}
+      {/* Mobile / tablet: a slim translucent stream of the same wine running down the steps */}
       <ol ref={rail} className="relative space-y-14 pl-12 lg:hidden">
         <span aria-hidden className="liquid-rail absolute bottom-2 left-[6px] top-2 w-3.5 rounded-full" />
         {STAGES.map((stage) => (

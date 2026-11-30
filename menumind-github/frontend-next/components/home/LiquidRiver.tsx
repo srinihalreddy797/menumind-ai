@@ -1,40 +1,65 @@
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
- * "How it works" road: a layered burgundy satin ribbon poured from a glass of red wine, winding
- * down the section and curling into a loop around each step's bead (the course itself, with its
- * loops, comes from StoryLine).
+ * "How it works" road: one continuous, organically flowing spill of wine, poured from the glass
+ * and running down the section along the S-curve. Modelled on a free-flowing wine splash:
  *
- * Every layer is a continuous filled surface following the course (edges offset along its
- * normals), stacked from the back: soft shadow → dusty-rose under-sheet → darker burgundy rim →
- * wide burgundy surface → satin shading and sheen → soft champagne-gold reflections.
+ * - three translucent sheets (dusty rose, wine red, light burgundy) whose thickness swells and
+ *   thins along the length and which fold across each other, so overlaps darken like real liquid;
+ * - thin deep-wine rims that taper in and out along the sheets' edges;
+ * - glossy streaks on the surface and a soft shadow on the paper;
+ * - droplets scattered off the spill and a few splash crowns (thin stems with droplet tips).
  *
- * The ribbon is drawn in pieces split halfway round each curl, so after a curl the ribbon passes
- * over its own earlier stretch, with its shadow falling on it: a real 3D curl, not a flat outline.
- * Geometry is built once per resize; all movement is CSS. A scroll-driven mask reveals it.
+ * Geometry is built once per resize from the course's points and normals (droplets use a fixed
+ * seed, so they don't jump around). Movement is CSS only. A scroll-driven mask reveals the spill.
  */
 
 type Point = { x: number; y: number };
-type Props = { d: string; w: number; h: number; source: Point; splits: Point[] };
+type Props = { d: string; w: number; h: number; source: Point };
 
-type Piece = {
+type Drop = { x: number; y: number; r: number; delay: number };
+type Spill = {
   shadow: string;
-  rose: string;
-  depth: string;
-  surface: string;
-  shade: string;
-  sheen: string;
-  sheenCore: string;
-  glowEdge: string;
-  gold: string;
+  sheets: { rose: string; wine: string; light: string };
+  rims: { roseOuter: string; roseInner: string; wine: string; light: string };
+  gloss: string[];
+  crowns: string;
+  drops: Drop[];
 };
 
-/** Gentle side-to-side drift of the rose under-sheet and the sheen (px), so the ribbon seems to turn. */
-const drift = (t: number) => 9 * Math.sin(2 * Math.PI * (1.6 * t + 0.1));
-/** Soft swelling of the edges, like fabric. */
-const swell = (t: number, k: number, phase: number) => 2.5 * Math.sin(2 * Math.PI * (k * t + phase));
+const wave = (t: number, k: number, phase: number) => Math.sin(2 * Math.PI * (k * t + phase));
 
-function buildPieces(path: SVGPathElement, splits: Point[]): Piece[] | null {
+/** The spill starts narrow where the pour lands, fans out, and thins a little at its tail. */
+const smooth = (a: number, b: number, t: number) => {
+  const x = Math.min(Math.max((t - a) / (b - a), 0), 1);
+  return x * x * (3 - 2 * x);
+};
+const fan = (t: number) => (0.22 + 0.78 * smooth(0, 0.1, t)) * (1 - 0.45 * smooth(0.9, 1, t));
+
+/**
+ * Each sheet: centre offset and half-width (px) along the course, t in 0..1. Kept within ~46px of
+ * the centre line, so the spill never reaches the step text beside it.
+ */
+const SHEETS = {
+  rose: { c: (t: number) => 4 * wave(t, 1.3, 0), hw: (t: number) => fan(t) * (29 + 9 * wave(t, 2.1, 0.2) + 4 * wave(t, 4.7, 0.5)) },
+  wine: { c: (t: number) => 14 * wave(t, 1.9, 0.3), hw: (t: number) => fan(t) * Math.max(3, 13 + 9 * wave(t, 2.6, 0.6) + 3 * wave(t, 5.3, 0.1)) },
+  light: { c: (t: number) => -16 * wave(t, 1.4, 0.7), hw: (t: number) => fan(t) * Math.max(2, 11 + 8 * wave(t, 3.1, 0.15)) },
+};
+/** Rim thickness, tapering in and out (px). */
+const rim = (t: number, k: number, phase: number, max: number) => fan(t) * (0.8 + max * (0.5 + 0.5 * wave(t, k, phase)));
+
+/** Small deterministic random generator, so droplets stay put between renders. */
+function seeded(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(s ^ (s >>> 15), 1 | s);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function buildSpill(path: SVGPathElement, w: number): Spill | null {
   const total = path.getTotalLength();
   if (!total) return null;
   const n = Math.max(160, Math.round(total / 5));
@@ -47,112 +72,151 @@ function buildPieces(path: SVGPathElement, splits: Point[]): Piece[] | null {
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     pts.push({ x: p.x, y: p.y, nx: -(b.y - a.y) / len, ny: (b.x - a.x) / len, t });
   }
-  const at = (i: number, off: number) => `${(pts[i].x + pts[i].nx * off).toFixed(1)} ${(pts[i].y + pts[i].ny * off).toFixed(1)}`;
-  const band = (from: number, to: number, l: (t: number) => number, r: (t: number) => number) => {
-    const left: string[] = [];
-    const right: string[] = [];
-    for (let i = from; i <= to; i++) {
-      left.push(at(i, l(pts[i].t)));
-      right.push(at(i, r(pts[i].t)));
+  const at = (q: (typeof pts)[number], off: number) => `${(q.x + q.nx * off).toFixed(1)} ${(q.y + q.ny * off).toFixed(1)}`;
+  const band = (l: (t: number) => number, r: (t: number) => number, from = 0, to = 1) => {
+    const run = pts.filter((q) => q.t >= from && q.t <= to);
+    return "M" + run.map((q) => at(q, l(q.t))).join(" L") + " L" + [...run].reverse().map((q) => at(q, r(q.t))).join(" L") + " Z";
+  };
+  const line = (f: (t: number) => number, from = 0, to = 1) =>
+    "M" + pts.filter((q) => q.t >= from && q.t <= to).map((q) => at(q, f(q.t))).join(" L");
+
+  const { rose, wine, light } = SHEETS;
+  const edge = (s: typeof rose, side: -1 | 1) => (t: number) => s.c(t) + side * s.hw(t);
+
+  // Droplets and crowns stay inside the central channel (x 33%..67%), clear of the step text.
+  const inChannel = (x: number) => x > w * 0.33 && x < w * 0.67;
+  const random = seeded(7);
+  const crownParts: string[] = [];
+  const drops: Drop[] = [];
+  // Splash crowns: fans of short, plump stems thrown off the spill's edge, each ending in a drop.
+  for (const t of [0.17, 0.39, 0.61, 0.83]) {
+    const q = pts[Math.round(t * n)];
+    const tx = q.ny;
+    const ty = -q.nx;
+    for (const side of [-1, 1] as const) {
+      const base = rose.c(t) + side * rose.hw(t);
+      const ox = q.x + q.nx * base;
+      const oy = q.y + q.ny * base;
+      // Throw the crown towards whichever side still has room in the channel.
+      if (!inChannel(ox + side * q.nx * 30)) continue;
+      const stems = 3 + Math.round(random());
+      for (let k = 0; k < stems; k++) {
+        const spread = (k - (stems - 1) / 2) * 0.42 + (random() - 0.5) * 0.18;
+        const len = 13 + random() * 17;
+        const dx = side * q.nx + spread * tx;
+        const dy = side * q.ny + spread * ty;
+        const dl = Math.hypot(dx, dy) || 1;
+        const ex = ox + (dx / dl) * len;
+        const ey = oy + (dy / dl) * len;
+        const base2 = 4.2;
+        const tip = 1.3;
+        const px = -dy / dl;
+        const py = dx / dl;
+        crownParts.push(
+          `M${(ox + px * base2).toFixed(1)} ${(oy + py * base2).toFixed(1)} ` +
+            `Q${((ox + ex) / 2 + px * tip * 1.6).toFixed(1)} ${((oy + ey) / 2 + py * tip * 1.6).toFixed(1)} ${(ex + px * tip).toFixed(1)} ${(ey + py * tip).toFixed(1)} ` +
+            `L${(ex - px * tip).toFixed(1)} ${(ey - py * tip).toFixed(1)} ` +
+            `Q${((ox + ex) / 2 - px * tip * 1.6).toFixed(1)} ${((oy + ey) / 2 - py * tip * 1.6).toFixed(1)} ${(ox - px * base2).toFixed(1)} ${(oy - py * base2).toFixed(1)} Z`,
+        );
+        drops.push({ x: ex + (dx / dl) * 2.5, y: ey + (dy / dl) * 2.5, r: 3 + random() * 2.6, delay: random() * -4 });
+        // a smaller drop flung a little further out
+        if (random() < 0.6) drops.push({ x: ex + (dx / dl) * (9 + random() * 10), y: ey + (dy / dl) * (9 + random() * 10), r: 1.3 + random() * 1.6, delay: random() * -4 });
+      }
+      break;
     }
-    return "M" + left.join(" L") + " L" + right.reverse().join(" L") + " Z";
-  };
-  const line = (from: number, to: number, f: (t: number) => number) => {
-    const out: string[] = [];
-    for (let i = from; i <= to; i++) out.push(at(i, f(pts[i].t)));
-    return "M" + out.join(" L");
-  };
-
-  // Split halfway round each curl: the nearest sample to each split point.
-  const cuts = splits
-    .map((s) => pts.reduce((best, q, i) => ((q.x - s.x) ** 2 + (q.y - s.y) ** 2 < (pts[best].x - s.x) ** 2 + (pts[best].y - s.y) ** 2 ? i : best), 0))
-    .filter((i) => i > 0 && i < pts.length - 1)
-    .sort((a, b) => a - b);
-  const bounds = [0, ...cuts, pts.length - 1];
-
-  const surfL = (t: number) => -25 + 0.6 * drift(t) + swell(t, 2.3, 0);
-  const surfR = (t: number) => 25 + 0.6 * drift(t) + swell(t, 2.7, 0.4);
-  const pieces: Piece[] = [];
-  for (let k = 0; k < bounds.length - 1; k++) {
-    const from = bounds[k];
-    // Overlap the next piece by a sample so pieces meet without a seam.
-    const to = Math.min(bounds[k + 1] + 1, pts.length - 1);
-    // A piece's shadow starts a little after the piece does, where it actually passes over the
-    // earlier stretch; starting it at the seam would draw a hard line across the curl.
-    const shadowFrom = k === 0 ? from : Math.min(from + Math.round(80 / (total / n)), to);
-    pieces.push({
-      shadow: band(shadowFrom, to, (t) => -36 + swell(t, 2.1, 0.2), (t) => 36 + swell(t, 2.5, 0.6)),
-      rose: band(from, to, (t) => -35 + drift(t), (t) => 35 + drift(t)),
-      depth: band(from, to, (t) => -29 + swell(t, 2.1, 0.2), (t) => 30 + swell(t, 2.5, 0.6)),
-      surface: band(from, to, surfL, surfR),
-      shade: band(from, to, (t) => 7 + 0.6 * drift(t), surfR),
-      sheen: band(from, to, (t) => -19 + 0.6 * drift(t), (t) => -5 + 0.6 * drift(t)),
-      sheenCore: band(from, to, (t) => -14 + 0.6 * drift(t), (t) => -10 + 0.6 * drift(t)),
-      glowEdge: line(from, to, surfL),
-      gold: line(from, to, (t) => -12 + 0.6 * drift(t)),
-    });
   }
-  return pieces;
+  // Scattered droplets around the spill.
+  for (let i = 0; i < 70 && drops.length < 70; i++) {
+    const t = 0.05 + random() * 0.92;
+    const q = pts[Math.round(t * n)];
+    const side = random() < 0.5 ? -1 : 1;
+    const off = side * (rose.hw(t) + 8 + random() * 34) + rose.c(t);
+    const x = q.x + q.nx * off;
+    const y = q.y + q.ny * off;
+    if (!inChannel(x)) continue;
+    drops.push({ x, y, r: 1.1 + random() ** 2 * 4.2, delay: random() * -5 });
+  }
+
+  return {
+    shadow: band(edge(rose, -1), edge(rose, 1)),
+    sheets: {
+      rose: band(edge(rose, -1), edge(rose, 1)),
+      wine: band(edge(wine, -1), edge(wine, 1)),
+      light: band(edge(light, -1), edge(light, 1)),
+    },
+    rims: {
+      roseOuter: band(edge(rose, -1), (t) => edge(rose, -1)(t) + rim(t, 3.3, 0.1, 3.2)),
+      roseInner: band((t) => edge(rose, 1)(t) - rim(t, 2.7, 0.6, 1.8), edge(rose, 1)),
+      wine: band(edge(wine, -1), (t) => edge(wine, -1)(t) + rim(t, 4.1, 0.35, 2.6)),
+      light: band((t) => edge(light, 1)(t) - rim(t, 3.7, 0.8, 1.6), edge(light, 1)),
+    },
+    gloss: [
+      line((t) => edge(rose, -1)(t) + 5, 0.02, 0.98),
+      line((t) => wine.c(t) - wine.hw(t) * 0.3, 0.02, 0.98),
+      line((t) => edge(light, 1)(t) - 3, 0.02, 0.98),
+    ],
+    crowns: crownParts.join(" "),
+    drops,
+  };
 }
 
-export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source, splits }, revealRef) {
+export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source }, revealRef) {
   const id = useId().replace(/:/g, "");
   const ids = {
-    depth: `sw-depth-${id}`,
-    rose: `sw-rose-${id}`,
-    surface: `sw-surface-${id}`,
-    shadow: `sw-shadow-${id}`,
-    soft: `sw-soft-${id}`,
-    softer: `sw-softer-${id}`,
-    reveal: `sw-reveal-${id}`,
+    rose: `sp-rose-${id}`,
+    wine: `sp-wine-${id}`,
+    light: `sp-light-${id}`,
+    drop: `sp-drop-${id}`,
+    shadow: `sp-shadow-${id}`,
+    soft: `sp-soft-${id}`,
+    reveal: `sp-reveal-${id}`,
   };
   const flow = (cycle: number) => ({ "--cycle": `${cycle}px` }) as CSSProperties;
   const course = useRef<SVGPathElement>(null);
-  const [pieces, setPieces] = useState<Piece[] | null>(null);
-  const splitKey = splits.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(" ");
+  const [spill, setSpill] = useState<Spill | null>(null);
 
   // Rebuild whenever the course changes (i.e. the section was resized).
   useLayoutEffect(() => {
-    if (course.current) setPieces(buildPieces(course.current, splits));
+    if (course.current) setSpill(buildSpill(course.current, w));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, splitKey]);
+  }, [d]);
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
       <defs>
-        <linearGradient id={ids.depth} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#4a0c1d" />
-          <stop offset="0.5" stopColor="#5a1224" />
-          <stop offset="1" stopColor="#4d0e1f" />
-        </linearGradient>
         <linearGradient id={ids.rose} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#d9a1aa" />
-          <stop offset="0.35" stopColor="#e6b7bc" />
-          <stop offset="0.7" stopColor="#d495a0" />
-          <stop offset="1" stopColor="#e2afb5" />
+          <stop offset="0" stopColor="#e4aab2" />
+          <stop offset="0.4" stopColor="#d9939e" />
+          <stop offset="0.7" stopColor="#e8b6bb" />
+          <stop offset="1" stopColor="#d48d99" />
         </linearGradient>
-        <linearGradient id={ids.surface} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#7d1832" />
-          <stop offset="0.3" stopColor="#95243f" />
-          <stop offset="0.6" stopColor="#7a1630" />
-          <stop offset="1" stopColor="#8d203b" />
+        <linearGradient id={ids.wine} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#8e1f3b" />
+          <stop offset="0.5" stopColor="#6e1129" />
+          <stop offset="1" stopColor="#8a1d38" />
         </linearGradient>
+        <linearGradient id={ids.light} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#b9576c" />
+          <stop offset="1" stopColor="#c76f82" />
+        </linearGradient>
+        <radialGradient id={ids.drop} cx="0.38" cy="0.35" r="0.7">
+          <stop offset="0" stopColor="#f6d2d6" stopOpacity="0.9" />
+          <stop offset="0.55" stopColor="#c86f82" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#5e0f26" stopOpacity="0.95" />
+        </radialGradient>
         <filter id={ids.shadow} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="9" />
+          <feGaussianBlur stdDeviation="12" />
         </filter>
         <filter id={ids.soft} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3.5" />
+          <feGaussianBlur stdDeviation="1.1" />
         </filter>
-        <filter id={ids.softer} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="1.4" />
-        </filter>
-        {/* Scroll reveal: a wide stroke along the course (curls included), drawn by StoryLine. */}
+        {/* Scroll reveal: a broad stroke along the course (wide enough for the splashes), drawn by StoryLine. */}
         <mask id={ids.reveal} maskUnits="userSpaceOnUse" x={-300} y={-300} width={w + 600} height={h + 600}>
-          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={98} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
+          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={190} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
         </mask>
       </defs>
 
-      {/* The course itself, used only to measure the ribbon. */}
+      {/* The course itself, used only to measure the spill. */}
       <path ref={course} d={d} fill="none" stroke="none" />
 
       {/* Ripples where the wine lands. */}
@@ -161,23 +225,34 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
         <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#c98692" strokeWidth={1.1} className="pour-ring pour-ring-late" />
       </g>
 
-      {pieces && (
+      {spill && (
         <g mask={`url(#${ids.reveal})`}>
-          {pieces.map((p, i) => (
-            // Later pieces are drawn over earlier ones, each casting its own shadow: the curls overlap in 3D.
-            <g key={i}>
-              <path d={p.shadow} fill="#3a0a18" fillOpacity={i === 0 ? 0.18 : 0.26} filter={`url(#${ids.shadow})`} transform="translate(0 10)" />
-              <path d={p.rose} fill={`url(#${ids.rose})`} />
-              <path d={p.depth} fill={`url(#${ids.depth})`} />
-              <path d={p.surface} fill={`url(#${ids.surface})`} />
-              <path d={p.shade} fill="#3f0918" fillOpacity={0.38} filter={`url(#${ids.soft})`} />
-              <g className="satin-sheen">
-                <path d={p.sheen} fill="#c4566f" fillOpacity={0.55} filter={`url(#${ids.soft})`} />
-                <path d={p.sheenCore} fill="#f2bcc6" fillOpacity={0.38} filter={`url(#${ids.softer})`} />
-              </g>
-              <path d={p.glowEdge} fill="none" stroke="#f4d2d8" strokeOpacity={0.55} strokeWidth={1.6} filter={`url(#${ids.softer})`} />
-              <path d={p.gold} fill="none" stroke="#ecd29a" strokeOpacity={0.85} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="100 270" className="river-glint" filter={`url(#${ids.softer})`} style={flow(370)} />
-              <path d={p.gold} fill="none" stroke="#fff6e2" strokeWidth={2.4} strokeLinecap="round" strokeDasharray="1 170" className="river-sparkle" style={flow(171)} />
+          {/* soft shadow on the paper */}
+          <path d={spill.shadow} fill="#5b1a2c" fillOpacity={0.12} filter={`url(#${ids.shadow})`} transform="translate(0 16)" />
+          {/* translucent sheets, folding over each other: overlaps darken like real liquid */}
+          <g className="spill-sheet spill-sheet-a">
+            <path d={spill.sheets.rose} fill={`url(#${ids.rose})`} fillOpacity={0.62} />
+            <path d={spill.rims.roseOuter} fill="#3d0a17" fillOpacity={0.88} />
+            <path d={spill.rims.roseInner} fill="#5a1022" fillOpacity={0.55} />
+          </g>
+          <g className="spill-sheet spill-sheet-b">
+            <path d={spill.sheets.light} fill={`url(#${ids.light})`} fillOpacity={0.45} />
+            <path d={spill.rims.light} fill="#4a0c1d" fillOpacity={0.7} />
+          </g>
+          <g className="spill-sheet spill-sheet-c">
+            <path d={spill.sheets.wine} fill={`url(#${ids.wine})`} fillOpacity={0.72} />
+            <path d={spill.rims.wine} fill="#2e0610" fillOpacity={0.9} />
+          </g>
+          {/* glossy streaks on the surface, with light sliding along them */}
+          <path d={spill.gloss[0]} fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="150 90" filter={`url(#${ids.soft})`} className="river-ripple" style={flow(240)} />
+          <path d={spill.gloss[1]} fill="none" stroke="#fde8ea" strokeOpacity={0.6} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="90 210" filter={`url(#${ids.soft})`} className="river-glint" style={flow(300)} />
+          <path d={spill.gloss[2]} fill="none" stroke="#fff" strokeOpacity={0.4} strokeWidth={1.2} strokeLinecap="round" strokeDasharray="60 160" className="river-ripple" style={flow(220)} />
+          {/* splash crowns and droplets */}
+          <path d={spill.crowns} fill={`url(#${ids.rose})`} fillOpacity={0.8} stroke="#5a1022" strokeOpacity={0.55} strokeWidth={0.7} />
+          {spill.drops.map((drop, i) => (
+            <g key={i} className="spill-drop" style={{ animationDelay: `${drop.delay.toFixed(2)}s` }}>
+              <circle cx={drop.x} cy={drop.y} r={drop.r} fill={`url(#${ids.drop})`} stroke="#4a0c1d" strokeOpacity={0.45} strokeWidth={0.6} />
+              <circle cx={drop.x - drop.r * 0.32} cy={drop.y - drop.r * 0.35} r={Math.max(0.5, drop.r * 0.28)} fill="#fff" fillOpacity={0.85} />
             </g>
           ))}
         </g>
