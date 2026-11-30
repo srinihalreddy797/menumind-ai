@@ -1,34 +1,43 @@
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
- * "How it works" road: a single satin ribbon of wine, poured from a glass, twisting as it winds
- * down the section. At every step it shows its deep-burgundy face at full width (with a satin
- * sheen and a shaded side); between steps it turns over, narrowing to its edge, shows its
- * dusty-rose reverse, and turns back to burgundy for the next step.
+ * "How it works" road: a layered burgundy satin ribbon poured from a glass of red wine, winding
+ * down the section and curling into a loop around each step's bead (the course itself, with its
+ * loops, comes from StoryLine).
  *
- * One continuous ribbon: its width is the ribbon's projected width as it rotates (|cos| of the
- * twist angle), and the colour is whichever side faces the viewer. Geometry is built once per
- * resize; all movement is CSS. A mask driven by scroll in StoryLine reveals it; animations run
- * only while the section is on screen.
+ * Every layer is a continuous filled surface following the course (edges offset along its
+ * normals), stacked from the back: soft shadow → dusty-rose under-sheet → darker burgundy rim →
+ * wide burgundy surface → satin shading and sheen → soft champagne-gold reflections.
+ *
+ * The ribbon is drawn in pieces split halfway round each curl, so after a curl the ribbon passes
+ * over its own earlier stretch, with its shadow falling on it: a real 3D curl, not a flat outline.
+ * Geometry is built once per resize; all movement is CSS. A scroll-driven mask reveals it.
  */
 
 type Point = { x: number; y: number };
-type Props = { d: string; w: number; h: number; source: Point; nodes: Point[] };
+type Props = { d: string; w: number; h: number; source: Point; splits: Point[] };
 
-type Side = { body: string; sheen: string; shade: string };
-type Ribbon = { shadow: string; face: Side; back: Side; gold: string; edge: string };
+type Piece = {
+  shadow: string;
+  rose: string;
+  depth: string;
+  surface: string;
+  shade: string;
+  sheen: string;
+  sheenCore: string;
+  glowEdge: string;
+  gold: string;
+};
 
-/** Half-width of the ribbon when it faces the viewer flat on (px). */
-const HALF = 30;
-/** Half-width at the thinnest point of a twist, so the edge stays visible (px). */
-const EDGE = 4.5;
-/** Half-turns between consecutive steps (even, so every step shows the burgundy face). */
-const HALF_TURNS = 2;
+/** Gentle side-to-side drift of the rose under-sheet and the sheen (px), so the ribbon seems to turn. */
+const drift = (t: number) => 9 * Math.sin(2 * Math.PI * (1.6 * t + 0.1));
+/** Soft swelling of the edges, like fabric. */
+const swell = (t: number, k: number, phase: number) => 2.5 * Math.sin(2 * Math.PI * (k * t + phase));
 
-function buildRibbon(path: SVGPathElement, nodes: Point[]): Ribbon | null {
+function buildPieces(path: SVGPathElement, splits: Point[]): Piece[] | null {
   const total = path.getTotalLength();
   if (!total) return null;
-  const n = Math.max(140, Math.round(total / 5));
+  const n = Math.max(160, Math.round(total / 5));
   const pts: Array<{ x: number; y: number; nx: number; ny: number; t: number }> = [];
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -38,117 +47,108 @@ function buildRibbon(path: SVGPathElement, nodes: Point[]): Ribbon | null {
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
     pts.push({ x: p.x, y: p.y, nx: -(b.y - a.y) / len, ny: (b.x - a.x) / len, t });
   }
-
-  // Where along the course each step sits (nearest sampled point), in order.
-  const stops = nodes
-    .map((node) => pts.reduce((best, q) => ((q.x - node.x) ** 2 + (q.y - node.y) ** 2 < (best.x - node.x) ** 2 + (best.y - node.y) ** 2 ? q : best)).t)
-    .sort((a, b) => a - b);
-  // Twist angle: a whole number of turns (face-on, burgundy) exactly at every step.
-  const angle = (t: number) => {
-    if (stops.length < 2) return t * 8 * Math.PI;
-    let i = stops.findIndex((s) => t < s);
-    if (i === -1) i = stops.length;
-    const lo = Math.min(Math.max(i - 1, 0), stops.length - 2);
-    return (lo + (t - stops[lo]) / (stops[lo + 1] - stops[lo])) * HALF_TURNS * Math.PI;
-  };
-
-  const half = pts.map((q) => {
-    const c = Math.cos(angle(q.t));
-    return { hw: EDGE + (HALF - EDGE) * Math.abs(c), face: c >= 0 };
-  });
-  const at = (i: number, frac: number) => {
-    const q = pts[i];
-    const off = frac * half[i].hw;
-    return `${(q.x + q.nx * off).toFixed(1)} ${(q.y + q.ny * off).toFixed(1)}`;
-  };
-
-  // Split into runs facing the same way; neighbouring runs share their turning point.
-  const runs: Array<{ from: number; to: number; face: boolean }> = [];
-  let start = 0;
-  for (let i = 1; i < pts.length; i++) {
-    if (half[i].face !== half[start].face) {
-      runs.push({ from: start, to: i, face: half[start].face });
-      start = i;
-    }
-  }
-  runs.push({ from: start, to: pts.length - 1, face: half[start].face });
-
-  const band = (from: number, to: number, l: number, r: number) => {
+  const at = (i: number, off: number) => `${(pts[i].x + pts[i].nx * off).toFixed(1)} ${(pts[i].y + pts[i].ny * off).toFixed(1)}`;
+  const band = (from: number, to: number, l: (t: number) => number, r: (t: number) => number) => {
     const left: string[] = [];
     const right: string[] = [];
     for (let i = from; i <= to; i++) {
-      left.push(at(i, l));
-      right.push(at(i, r));
+      left.push(at(i, l(pts[i].t)));
+      right.push(at(i, r(pts[i].t)));
     }
     return "M" + left.join(" L") + " L" + right.reverse().join(" L") + " Z";
   };
-  const side = (face: boolean): Side => {
-    const mine = runs.filter((r) => r.face === face);
-    return {
-      body: mine.map((r) => band(r.from, r.to, -1, 1)).join(" "),
-      sheen: mine.map((r) => band(r.from, r.to, -0.72, -0.18)).join(" "),
-      shade: mine.map((r) => band(r.from, r.to, 0.35, 1)).join(" "),
-    };
+  const line = (from: number, to: number, f: (t: number) => number) => {
+    const out: string[] = [];
+    for (let i = from; i <= to; i++) out.push(at(i, f(pts[i].t)));
+    return "M" + out.join(" L");
   };
-  const line = (frac: number) => "M" + pts.map((_, i) => at(i, frac)).join(" L");
 
-  return {
-    shadow: band(0, pts.length - 1, -1.1, 1.1),
-    face: side(true),
-    back: side(false),
-    gold: line(-0.45),
-    edge: line(-1),
-  };
+  // Split halfway round each curl: the nearest sample to each split point.
+  const cuts = splits
+    .map((s) => pts.reduce((best, q, i) => ((q.x - s.x) ** 2 + (q.y - s.y) ** 2 < (pts[best].x - s.x) ** 2 + (pts[best].y - s.y) ** 2 ? i : best), 0))
+    .filter((i) => i > 0 && i < pts.length - 1)
+    .sort((a, b) => a - b);
+  const bounds = [0, ...cuts, pts.length - 1];
+
+  const surfL = (t: number) => -25 + 0.6 * drift(t) + swell(t, 2.3, 0);
+  const surfR = (t: number) => 25 + 0.6 * drift(t) + swell(t, 2.7, 0.4);
+  const pieces: Piece[] = [];
+  for (let k = 0; k < bounds.length - 1; k++) {
+    const from = bounds[k];
+    // Overlap the next piece by a sample so pieces meet without a seam.
+    const to = Math.min(bounds[k + 1] + 1, pts.length - 1);
+    // A piece's shadow starts a little after the piece does, where it actually passes over the
+    // earlier stretch; starting it at the seam would draw a hard line across the curl.
+    const shadowFrom = k === 0 ? from : Math.min(from + Math.round(80 / (total / n)), to);
+    pieces.push({
+      shadow: band(shadowFrom, to, (t) => -36 + swell(t, 2.1, 0.2), (t) => 36 + swell(t, 2.5, 0.6)),
+      rose: band(from, to, (t) => -35 + drift(t), (t) => 35 + drift(t)),
+      depth: band(from, to, (t) => -29 + swell(t, 2.1, 0.2), (t) => 30 + swell(t, 2.5, 0.6)),
+      surface: band(from, to, surfL, surfR),
+      shade: band(from, to, (t) => 7 + 0.6 * drift(t), surfR),
+      sheen: band(from, to, (t) => -19 + 0.6 * drift(t), (t) => -5 + 0.6 * drift(t)),
+      sheenCore: band(from, to, (t) => -14 + 0.6 * drift(t), (t) => -10 + 0.6 * drift(t)),
+      glowEdge: line(from, to, surfL),
+      gold: line(from, to, (t) => -12 + 0.6 * drift(t)),
+    });
+  }
+  return pieces;
 }
 
-export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source, nodes }, revealRef) {
+export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source, splits }, revealRef) {
   const id = useId().replace(/:/g, "");
   const ids = {
-    face: `tw-face-${id}`,
-    back: `tw-back-${id}`,
-    shadow: `tw-shadow-${id}`,
-    soft: `tw-soft-${id}`,
-    softer: `tw-softer-${id}`,
-    reveal: `tw-reveal-${id}`,
+    depth: `sw-depth-${id}`,
+    rose: `sw-rose-${id}`,
+    surface: `sw-surface-${id}`,
+    shadow: `sw-shadow-${id}`,
+    soft: `sw-soft-${id}`,
+    softer: `sw-softer-${id}`,
+    reveal: `sw-reveal-${id}`,
   };
   const flow = (cycle: number) => ({ "--cycle": `${cycle}px` }) as CSSProperties;
   const course = useRef<SVGPathElement>(null);
-  const [ribbon, setRibbon] = useState<Ribbon | null>(null);
-  const nodeKey = nodes.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(" ");
+  const [pieces, setPieces] = useState<Piece[] | null>(null);
+  const splitKey = splits.map((p) => `${p.x.toFixed(0)},${p.y.toFixed(0)}`).join(" ");
 
-  // Rebuild whenever the course or the steps move (i.e. the section was resized).
+  // Rebuild whenever the course changes (i.e. the section was resized).
   useLayoutEffect(() => {
-    if (course.current) setRibbon(buildRibbon(course.current, nodes));
+    if (course.current) setPieces(buildPieces(course.current, splits));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [d, nodeKey]);
+  }, [d, splitKey]);
 
   return (
     <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
       <defs>
-        <linearGradient id={ids.face} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+        <linearGradient id={ids.depth} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#4a0c1d" />
+          <stop offset="0.5" stopColor="#5a1224" />
+          <stop offset="1" stopColor="#4d0e1f" />
+        </linearGradient>
+        <linearGradient id={ids.rose} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset="0" stopColor="#d9a1aa" />
+          <stop offset="0.35" stopColor="#e6b7bc" />
+          <stop offset="0.7" stopColor="#d495a0" />
+          <stop offset="1" stopColor="#e2afb5" />
+        </linearGradient>
+        <linearGradient id={ids.surface} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
           <stop offset="0" stopColor="#7d1832" />
           <stop offset="0.3" stopColor="#95243f" />
           <stop offset="0.6" stopColor="#7a1630" />
           <stop offset="1" stopColor="#8d203b" />
         </linearGradient>
-        <linearGradient id={ids.back} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
-          <stop offset="0" stopColor="#dba4ad" />
-          <stop offset="0.4" stopColor="#e8bbbf" />
-          <stop offset="0.75" stopColor="#d697a2" />
-          <stop offset="1" stopColor="#e2afb5" />
-        </linearGradient>
         <filter id={ids.shadow} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="11" />
+          <feGaussianBlur stdDeviation="9" />
         </filter>
         <filter id={ids.soft} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="3" />
+          <feGaussianBlur stdDeviation="3.5" />
         </filter>
         <filter id={ids.softer} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="1.3" />
+          <feGaussianBlur stdDeviation="1.4" />
         </filter>
-        {/* Scroll reveal: a wide stroke along the course, drawn by StoryLine. */}
+        {/* Scroll reveal: a wide stroke along the course (curls included), drawn by StoryLine. */}
         <mask id={ids.reveal} maskUnits="userSpaceOnUse" x={-300} y={-300} width={w + 600} height={h + 600}>
-          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={84} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
+          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={98} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
         </mask>
       </defs>
 
@@ -161,23 +161,25 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
         <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#c98692" strokeWidth={1.1} className="pour-ring pour-ring-late" />
       </g>
 
-      {ribbon && (
-        <g mask={`url(#${ids.reveal})`} strokeLinejoin="round">
-          {/* soft shadow cast on the paper (follows the ribbon's changing width) */}
-          <path d={ribbon.shadow} fill="#4a1020" fillOpacity={0.18} filter={`url(#${ids.shadow})`} transform="translate(0 14)" />
-          {/* dusty-rose reverse, where the ribbon has turned over */}
-          <path d={ribbon.back.body} fill={`url(#${ids.back})`} stroke="#b8727f" strokeOpacity={0.45} strokeWidth={0.8} />
-          <path d={ribbon.back.shade} fill="#a85c6c" fillOpacity={0.3} filter={`url(#${ids.soft})`} />
-          <path d={ribbon.back.sheen} fill="#fff3f1" fillOpacity={0.45} filter={`url(#${ids.soft})`} className="satin-sheen" />
-          {/* deep-burgundy face, with a satin sheen and a shaded side */}
-          <path d={ribbon.face.body} fill={`url(#${ids.face})`} stroke="#4a0c1d" strokeOpacity={0.55} strokeWidth={0.9} />
-          <path d={ribbon.face.shade} fill="#3f0918" fillOpacity={0.38} filter={`url(#${ids.soft})`} />
-          <path d={ribbon.face.sheen} fill="#d46a85" fillOpacity={0.5} filter={`url(#${ids.soft})`} className="satin-sheen" />
-          {/* a subtle glowing edge along the lit side */}
-          <path d={ribbon.edge} fill="none" stroke="#f4d2d8" strokeOpacity={0.45} strokeWidth={1.3} filter={`url(#${ids.softer})`} />
-          {/* champagne-gold reflections: short, soft, drifting downstream */}
-          <path d={ribbon.gold} fill="none" stroke="#ecd29a" strokeOpacity={0.85} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="100 270" className="river-glint" filter={`url(#${ids.softer})`} style={flow(370)} />
-          <path d={ribbon.gold} fill="none" stroke="#fff6e2" strokeWidth={2.4} strokeLinecap="round" strokeDasharray="1 170" className="river-sparkle" style={flow(171)} />
+      {pieces && (
+        <g mask={`url(#${ids.reveal})`}>
+          {pieces.map((p, i) => (
+            // Later pieces are drawn over earlier ones, each casting its own shadow: the curls overlap in 3D.
+            <g key={i}>
+              <path d={p.shadow} fill="#3a0a18" fillOpacity={i === 0 ? 0.18 : 0.26} filter={`url(#${ids.shadow})`} transform="translate(0 10)" />
+              <path d={p.rose} fill={`url(#${ids.rose})`} />
+              <path d={p.depth} fill={`url(#${ids.depth})`} />
+              <path d={p.surface} fill={`url(#${ids.surface})`} />
+              <path d={p.shade} fill="#3f0918" fillOpacity={0.38} filter={`url(#${ids.soft})`} />
+              <g className="satin-sheen">
+                <path d={p.sheen} fill="#c4566f" fillOpacity={0.55} filter={`url(#${ids.soft})`} />
+                <path d={p.sheenCore} fill="#f2bcc6" fillOpacity={0.38} filter={`url(#${ids.softer})`} />
+              </g>
+              <path d={p.glowEdge} fill="none" stroke="#f4d2d8" strokeOpacity={0.55} strokeWidth={1.6} filter={`url(#${ids.softer})`} />
+              <path d={p.gold} fill="none" stroke="#ecd29a" strokeOpacity={0.85} strokeWidth={1.8} strokeLinecap="round" strokeDasharray="100 270" className="river-glint" filter={`url(#${ids.softer})`} style={flow(370)} />
+              <path d={p.gold} fill="none" stroke="#fff6e2" strokeWidth={2.4} strokeLinecap="round" strokeDasharray="1 170" className="river-sparkle" style={flow(171)} />
+            </g>
+          ))}
         </g>
       )}
     </svg>
