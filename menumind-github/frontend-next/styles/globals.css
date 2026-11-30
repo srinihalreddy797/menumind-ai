@@ -655,6 +655,30 @@ html[data-theme="evening"] .rs-quiet { background-color: #23160f; }
 html[data-theme="evening"] .rs-intro { background-color: #1a100c; }
 html[data-theme="evening"] .rs-night { display: block; }
 html[data-theme="evening"] .rs-day { display: none; }
+html[data-theme="evening"] .rs-candle { display: block; }
+/* The candle: the flame flickers irregularly; its warm light breathes. */
+.candle-flame {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: candle-flicker 2.6s ease-in-out infinite;
+}
+.candle-glow { animation: candle-breathe 3.4s ease-in-out infinite alternate; }
+@keyframes candle-flicker {
+  0%, 100% { transform: scale(1, 1) rotate(0deg); opacity: 1; }
+  12% { transform: scale(0.96, 1.05) rotate(-1.5deg); }
+  24% { transform: scale(1.03, 0.95) rotate(1deg); opacity: 0.92; }
+  38% { transform: scale(0.98, 1.07) rotate(-0.6deg); }
+  52% { transform: scale(1.02, 0.97) rotate(1.8deg); opacity: 0.96; }
+  70% { transform: scale(0.97, 1.04) rotate(-1.2deg); }
+  86% { transform: scale(1.01, 0.98) rotate(0.5deg); opacity: 0.9; }
+}
+@keyframes candle-breathe {
+  from { opacity: 0.78; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .candle-flame, .candle-glow { animation: none; }
+}
 @media (min-width: 1024px) {
   html[data-theme="evening"] .rs-intro { min-height: 40rem; display: flex; align-items: center; }
 }

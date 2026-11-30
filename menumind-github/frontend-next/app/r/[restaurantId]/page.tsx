@@ -8,6 +8,7 @@ import { RecentlyViewed } from "@/components/menu/RecentlyViewed";
 import { Reveal } from "@/components/motion/Reveal";
 import { LiveAsk } from "@/components/landing/LiveAsk";
 import { PreferencesButton } from "@/components/preferences/PreferencesButton";
+import { CandleRing } from "@/components/restaurant/CandleRing";
 import { TastingMenu } from "@/components/restaurant/TastingMenu";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -117,6 +118,9 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
               </Link>
             </Reveal>
           </div>
+
+          {/* Evening only: a lit candle in a glowing champagne ring, in place of the collage. */}
+          <CandleRing className="rs-candle mx-auto hidden w-[min(15rem,70%)] lg:col-span-5 lg:col-start-8 lg:w-full lg:max-w-[22rem]" />
 
           {/* collage: the room in an arch, a signature plate in a circle overlapping it */}
           <Reveal trigger="load" delay={0.12} className="rs-day relative mx-auto w-full max-w-[34rem] lg:col-span-6">
