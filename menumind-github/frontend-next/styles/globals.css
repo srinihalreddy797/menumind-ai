@@ -204,7 +204,7 @@
    MenuMind signature wordmark: script lettering in gold with a soft
    light sweep. Normal gold -> sweep -> brighter champagne -> normal ->
    pause, every 5s. Only background-position and filter animate, so the
-   layout never shifts. Base gold #9c7330 is 4:1 on ivory.
+   layout never shifts. Base gold #8a6326 is 4:1 on ivory.
    ------------------------------------------------------------------ */
 .brand-signature {
   font-family: var(--font-signature), "Allura", cursive;
@@ -214,20 +214,20 @@
      doesn't crop them; the negative margin keeps the wordmark's position. */
   padding: 0.1em 0.34em 0.18em 0.14em;
   margin: -0.1em -0.26em -0.18em -0.14em;
-  color: #9c7330;
+  color: #8a6326;
 }
 
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .brand-signature {
     background-image: linear-gradient(
       100deg,
-      #9c7330 0%,
-      #9c7330 38%,
+      #8a6326 0%,
+      #8a6326 38%,
       #c49a55 45%,
       #e3c68c 50%,
       #c49a55 55%,
-      #9c7330 62%,
-      #9c7330 100%
+      #8a6326 62%,
+      #8a6326 100%
     );
     background-size: 300% 100%;
     background-position: 100% 0;
@@ -560,6 +560,13 @@ body::after {
    Warm charcoal instead of ivory, same terracotta and gold. Only token values change,
    so every component follows. Text colours keep >= 4.5:1 on bg and surfaces. */
 :root {
+  /* Logo (components/brand/Logo.tsx) */
+  --logo-mark: #5a1a26;
+  --logo-m: #f5efe4;
+  --logo-dot: #e2c195;
+  --logo-word: #2e1c16;
+  --logo-ai: #87593b;
+
   --hero-bg: #eae0d2;
   --hero-glow: #f2ebdd;
   --hero-halo: rgba(217, 191, 165, 0.75);
@@ -569,6 +576,11 @@ body::after {
 
 html[data-theme="evening"] {
   color-scheme: dark;
+  --logo-mark: #e2c195;
+  --logo-m: #2e1c16;
+  --logo-dot: #5a1a26;
+  --logo-word: #f5efe4;
+  --logo-ai: #e2c195;
   --color-bg: #17130f;
   --color-surface: #211b16;
   --color-surface-2: #2a231d;
@@ -609,6 +621,16 @@ html[data-theme="evening"] .surface {
   box-shadow:
     0 0 0 1px var(--color-line),
     0 24px 48px -36px rgb(0 0 0 / 0.6);
+}
+/* "Mind" in the wordmark: champagne in the evening, so it stays readable on dark backgrounds. */
+html[data-theme="evening"] .brand-signature {
+  color: #e2c195;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  html[data-theme="evening"] .brand-signature {
+    color: transparent;
+    background-image: linear-gradient(100deg, #e2c195 0%, #e2c195 38%, #ecd2aa 45%, #f8ead2 50%, #ecd2aa 55%, #e2c195 62%, #e2c195 100%);
+  }
 }
 /* Lighter terracotta sweep so headline accents stay readable on charcoal. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
