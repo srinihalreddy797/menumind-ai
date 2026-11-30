@@ -214,10 +214,10 @@ function StageBlock({ stage, align = "left" }: { stage: Stage; align?: "left" | 
   return (
     <div>
       <div className={align === "right" ? "flex flex-row-reverse items-end gap-5" : "flex items-end gap-5"}>
-        <span aria-hidden className="font-display text-7xl font-medium leading-none text-champagne lg:text-8xl">{stage.n}</span>
+        <span aria-hidden className="font-editorial text-7xl font-normal leading-none tracking-[-0.04em] text-caramel lg:text-8xl">{stage.n}</span>
         <Icon data-sketch className="mb-2 size-14 text-gold" />
       </div>
-      <h3 className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-ink">
+      <h3 className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-headline">
         <span className="sr-only">Step {Number(stage.n)}: </span>— {stage.title}
       </h3>
       <p className={align === "right" ? "ml-auto mt-3 max-w-xs text-pretty leading-relaxed text-ink-muted" : "mt-3 max-w-xs text-pretty leading-relaxed text-ink-muted"}>{stage.text}</p>

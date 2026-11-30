@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Allura, Cormorant_Garamond, Inter } from "next/font/google";
+import { Allura, Bodoni_Moda, Cormorant_Garamond, Inter } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { Providers } from "@/components/Providers";
@@ -12,6 +12,15 @@ const display = Cormorant_Garamond({
   weight: ["400", "500", "600"],
   style: ["normal", "italic"],
   variable: "--font-cormorant",
+  display: "swap",
+});
+
+/** High-contrast editorial serif for the oversized headlines. */
+const editorial = Bodoni_Moda({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--font-bodoni",
   display: "swap",
 });
 
@@ -39,14 +48,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f8f7f3",
+  themeColor: "#f5f0e7",
   colorScheme: "light",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // The theme attribute is set by THEME_SCRIPT before React hydrates, hence suppressHydrationWarning.
-    <html lang="en" className={`${display.variable} ${sans.variable} ${signature.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${editorial.variable} ${sans.variable} ${signature.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

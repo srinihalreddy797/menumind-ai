@@ -87,7 +87,7 @@ export function BurgerStage() {
         {/* Orbital contours + botanicals carried over from the editorial language */}
         <ContourLines className="absolute inset-[-10%] text-[#c9a884]" seed={11} rings={10} />
         <LeafSprig className="absolute -left-2 top-[8%] size-20 -rotate-12 text-[#5e8a4e]/70 sm:size-24" />
-        <Chili className="absolute right-[2%] top-[4%] size-16 rotate-12 text-[#b96143]/80 sm:size-20" />
+        <Chili className="absolute right-[2%] top-[4%] size-16 rotate-12 text-[#7a2a36]/80 sm:size-20" />
         <StarAnise className="absolute bottom-[8%] left-[4%] size-14 text-[#9a5a3c]/60 sm:size-16" />
 
         {mode === "3d" && (
@@ -112,7 +112,7 @@ export function BurgerStage() {
                     else overlay.current.paths.delete(layer.id);
                   }}
                   fill="none"
-                  stroke="#b96143"
+                  stroke="#7a2a36"
                   strokeWidth={1.2}
                   strokeLinecap="round"
                   style={{ opacity: hovered === layer.id ? 1 : 0, transition: "opacity 0.2s" }}
@@ -134,7 +134,7 @@ export function BurgerStage() {
                   <span className="size-2 rounded-full" style={{ background: layer.swatch }} />
                   {layer.name}
                 </span>
-                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8a4e33]">Click for details</span>
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#85573a]">Click for details</span>
               </span>
             ))}
           </>
@@ -222,7 +222,7 @@ function PanelShell({ label, onClose, children }: { label: string; onClose: () =
 function LayerPanel({ layer, onClose, onWhole }: { layer: BurgerLayer; onClose: () => void; onWhole: () => void }) {
   return (
     <PanelShell label={`${layer.name}: ingredient details`} onClose={onClose}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8a4e33]">Ingredient</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#85573a]">Ingredient</p>
       <h3 className="mt-2 flex items-center gap-3 pr-10 font-display text-3xl leading-tight">
         <span aria-hidden className="size-3 rounded-full" style={{ background: layer.swatch }} />
         {layer.name}
@@ -232,7 +232,7 @@ function LayerPanel({ layer, onClose, onWhole }: { layer: BurgerLayer; onClose: 
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         No allergen information: this showcase burger isn&apos;t on a restaurant menu, and MenuMind only states allergens from real menu data.
       </p>
-      <button type="button" onClick={onWhole} className="mt-5 text-sm font-semibold text-[#8e4429] underline-offset-4 hover:underline">
+      <button type="button" onClick={onWhole} className="mt-5 text-sm font-semibold text-[#7a2a36] underline-offset-4 hover:underline">
         See the whole burger
       </button>
     </PanelShell>
@@ -242,20 +242,20 @@ function LayerPanel({ layer, onClose, onWhole }: { layer: BurgerLayer; onClose: 
 function WholeBurgerPanel({ onClose, onSelect }: { onClose: () => void; onSelect: (id: BurgerLayerId) => void }) {
   return (
     <PanelShell label="The showcase burger" onClose={onClose}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8a4e33]">Dish intelligence · showcase</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#85573a]">Dish intelligence · showcase</p>
       <h3 className="mt-2 pr-10 font-display text-3xl leading-tight">The layered burger</h3>
       <ol className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1.5 sm:grid-cols-3">
         {BURGER_LAYERS.map((layer, i) => (
           <li key={layer.id}>
-            <button type="button" onClick={() => onSelect(layer.id)} className="flex items-center gap-2 text-left text-sm hover:text-[#8e4429]">
-              <span className="font-display text-sm italic text-[#8e4429]">{String(i + 1).padStart(2, "0")}</span>
+            <button type="button" onClick={() => onSelect(layer.id)} className="flex items-center gap-2 text-left text-sm hover:text-[#7a2a36]">
+              <span className="font-display text-sm italic text-[#7a2a36]">{String(i + 1).padStart(2, "0")}</span>
               {layer.name}
             </button>
           </li>
         ))}
       </ol>
       <p className="mt-4 text-xs leading-relaxed text-[#5e5650]">{BURGER_NOTE}</p>
-      <a href="#restaurants" onClick={onClose} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#29221d] px-5 py-2.5 text-sm font-semibold text-[#fbf7f0] transition-colors hover:bg-[#8e4429]">
+      <a href="#restaurants" onClick={onClose} className="mt-5 inline-flex items-center gap-1.5 rounded-full bg-[#29221d] px-5 py-2.5 text-sm font-semibold text-[#fbf7f0] transition-colors hover:bg-[#7a2a36]">
         Choose a restaurant, read real dishes
         <ArrowDown className="size-4" aria-hidden />
       </a>

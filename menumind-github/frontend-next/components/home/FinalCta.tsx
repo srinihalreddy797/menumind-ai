@@ -1,72 +1,76 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
-import { ContourLines } from "@/components/art/ContourLines";
-import { Cardamom, Chili, Garlic, LeafSprig, LemonSlice, StarAnise } from "@/components/art/Sketches";
-import { Magnetic } from "@/components/motion/Magnetic";
-import { PointerParallax } from "@/components/motion/PointerParallax";
 import { LineReveal } from "@/components/motion/LineReveal";
+import { Magnetic } from "@/components/motion/Magnetic";
 import { Reveal } from "@/components/motion/Reveal";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
+import { CAPTION_CLASS, ILLUSTRATIVE_CAPTION } from "@/lib/imagery";
+import { cn } from "@/lib/utils";
 
-/**
- * Ingredients arranged in a loose wreath around generative contours. `depth` (px) is how far
- * each one drifts with the mouse: the bigger, nearer-looking ingredients move more.
- */
-const WREATH = [
-  { Icon: LeafSprig, depth: 34, className: "left-[6%] top-[14%] size-28 -rotate-12 text-[#5e8a4e]/75" },
-  { Icon: Chili, depth: 28, className: "right-[8%] top-[8%] size-24 rotate-6 text-accent" },
-  { Icon: StarAnise, depth: 18, className: "left-[12%] bottom-[12%] size-20 text-amber/70" },
-  { Icon: LemonSlice, depth: 26, className: "right-[14%] bottom-[10%] size-24 text-[#c9a33a]/75" },
-  { Icon: Garlic, depth: 12, className: "left-[44%] -top-2 size-16 text-ink/30" },
-  { Icon: Cardamom, depth: 14, className: "right-[40%] -bottom-4 size-16 text-[#6f8f4f]/70" },
-];
-
+/** Closing spread: a full-bleed photograph under a deep wine wash, the last line set huge. */
 export function FinalCta() {
   return (
-    <section className="relative overflow-hidden py-32 sm:py-44">
-      <PointerParallax className="pointer-events-none absolute inset-0">
-        <div
-          className="absolute inset-0 transition-[translate] duration-700 ease-out"
-          style={{ translate: "calc(var(--mx, 0) * -10px) calc(var(--my, 0) * -10px)" }}
-        >
-          <ContourLines className="absolute left-1/2 top-1/2 size-[56rem] -translate-x-1/2 -translate-y-1/2 text-champagne/80" seed={41} rings={11} draw={false} />
-        </div>
-        {WREATH.map(({ Icon, depth, className }, i) => (
-          // `translate` (parallax) composes with the floating `transform` animation.
-          <Icon
-            key={i}
-            className={`animate-float absolute hidden transition-[translate] duration-700 ease-out sm:block ${className}`}
-            style={{ animationDelay: `${-i * 1.3}s`, translate: `calc(var(--mx, 0) * ${depth}px) calc(var(--my, 0) * ${depth}px)` }}
+    <section className="relative isolate flex min-h-[88svh] items-end overflow-hidden bg-wine-deep text-cream">
+      <div aria-hidden className="absolute inset-0 -z-10">
+        <div className="parallax-media absolute inset-0">
+          <Image
+            src="/images/food/grilled-fish.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            className="object-cover [filter:saturate(0.85)_contrast(1.1)_brightness(0.8)]"
           />
-        ))}
-      </PointerParallax>
+        </div>
+        {/* wine wash: deep at the foot where the type sits, thinner above so the food shows through */}
+        <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(56,18,27,0.55)_0%,rgba(56,18,27,0.72)_45%,rgba(40,12,19,0.95)_100%)]" />
+      </div>
+      <span className={cn(CAPTION_CLASS, "!bottom-auto top-4")}>{ILLUSTRATIVE_CAPTION}</span>
 
-      <Container className="relative text-center">
-        <h2 className="mx-auto max-w-5xl text-balance font-display text-[clamp(2.75rem,1.6rem+4.6vw,6rem)] font-medium leading-[0.98] tracking-[-0.02em] text-ink">
+      <Container className="relative pb-20 pt-40 sm:pb-28">
+        <Reveal>
+          <p className="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-champagne">
+            <span className="font-display text-base normal-case italic tracking-normal">05</span>
+            <span aria-hidden className="h-px w-10 bg-champagne/50" />
+            Bon appétit
+          </p>
+        </Reveal>
+        <h2 className="mt-6 max-w-6xl font-editorial text-[clamp(2.9rem,1.4rem+6.4vw,8.4rem)] font-medium uppercase leading-[0.88] tracking-[-0.035em]">
           <LineReveal
             lines={[
-              "Your next meal deserves",
-              <em key="d" className="text-shine font-normal italic text-gold">
-                a little more understanding.
+              "Your next",
+              "favourite dish",
+              <em key="a" className="font-normal italic text-champagne">
+                awaits.
               </em>,
             ]}
           />
         </h2>
-        <Reveal delay={0.2}>
-          <p className="mx-auto mt-8 max-w-md text-pretty text-[17px] leading-relaxed text-ink-muted">
-            Let MenuMind help you understand every dish before your first bite.
-          </p>
-        </Reveal>
-        <Reveal delay={0.3} className="mt-10 flex justify-center">
-          <Magnetic>
-            <Link href="#restaurants" className={buttonStyles({ size: "lg" })}>
-              Explore MenuMind AI
-              <ArrowDown className="size-4" aria-hidden />
+        <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+          <Reveal delay={0.2}>
+            <p className="max-w-md text-pretty text-[17px] leading-relaxed text-cream/80">
+              Choose a restaurant, open its menu and ask anything. Know your plate before your first bite.
+            </p>
+          </Reveal>
+          <Reveal delay={0.3} className="flex flex-wrap gap-3">
+            <Magnetic>
+              <Link href="#restaurants" className={buttonStyles({ size: "lg", className: "group bg-cream text-wine hover:bg-champagne hover:text-wine-deep" })}>
+                Explore MenuMind
+                <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+              </Link>
+            </Magnetic>
+            <Link
+              href="/scan"
+              className={buttonStyles({ size: "lg", variant: "secondary", className: "group text-cream shadow-[inset_0_0_0_1px_rgba(245,240,231,0.4)] hover:bg-cream hover:text-wine" })}
+            >
+              <ScanQrIcon />
+              Scan table QR
             </Link>
-          </Magnetic>
-        </Reveal>
+          </Reveal>
+        </div>
       </Container>
     </section>
   );

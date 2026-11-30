@@ -72,7 +72,7 @@ export default async function DishPage({ params }: { params: Params }) {
       <RecordView restaurantId={menu.restaurant_id} dishId={dish.dish_id} />
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 right-0 -z-10 h-[30rem] w-[44rem] rounded-full bg-wine/20 blur-[140px]"
+        className="pointer-events-none absolute -top-40 right-0 -z-10 h-[30rem] w-[44rem] rounded-full bg-champagne/30 blur-[140px]"
       />
       <Container className="pb-20 pt-8 sm:pt-12">
         <Link
@@ -107,7 +107,7 @@ export default async function DishPage({ params }: { params: Params }) {
 
           <Reveal trigger="load" delay={0.08}>
             {dish.category && <p className="eyebrow">{dish.category}</p>}
-            <h1 className="mt-3 text-balance font-display text-5xl font-medium leading-[1.02] tracking-tight text-ink sm:text-6xl">
+            <h1 className="mt-3 text-balance text-5xl font-editorial font-medium uppercase leading-[0.9] tracking-[-0.03em] text-headline sm:text-6xl">
               {dish.name}
             </h1>
             <div className="mt-5 flex flex-wrap items-center gap-5">

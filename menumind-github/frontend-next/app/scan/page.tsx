@@ -19,7 +19,7 @@ export default function ScanPage() {
       <main id="main" className="relative flex min-h-[100svh] items-center overflow-hidden pb-20 pt-28 lg:py-32">
         <div
           aria-hidden
-          className="pointer-events-none absolute left-1/2 top-1/3 -z-10 size-[42rem] -translate-x-1/2 rounded-full bg-wine/20 blur-[140px]"
+          className="pointer-events-none absolute left-1/2 top-1/3 -z-10 size-[42rem] -translate-x-1/2 rounded-full bg-champagne/30 blur-[140px]"
         />
         <Container className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           {/* On phones the scanner comes first: it's what people came here to do. */}

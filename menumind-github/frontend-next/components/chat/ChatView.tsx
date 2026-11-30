@@ -63,7 +63,7 @@ export function ChatView({
     <main id="main" className="relative flex min-h-[calc(100svh-4rem)] flex-col">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[28rem] w-[50rem] -translate-x-1/2 rounded-full bg-wine/20 blur-[140px]"
+        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[28rem] w-[50rem] -translate-x-1/2 rounded-full bg-champagne/30 blur-[140px]"
       />
 
       {/* Decorative companion in the free margin beside the chat column; wide screens only, so it

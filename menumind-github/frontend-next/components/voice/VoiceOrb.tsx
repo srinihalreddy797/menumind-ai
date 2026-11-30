@@ -66,7 +66,7 @@ export function VoiceOrb({
       {/* Ambient glow */}
       <motion.div
         aria-hidden
-        className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(217,135,107,0.28),transparent_62%)] blur-2xl"
+        className="absolute inset-[-25%] rounded-full bg-[radial-gradient(circle,rgba(176,74,92,0.28),transparent_62%)] blur-2xl"
         animate={{ opacity: state === "idle" ? 0.55 : 1 }}
         transition={{ duration: 0.8 }}
       />
@@ -91,7 +91,7 @@ export function VoiceOrb({
       {hasLevel && (state === "listening" || state === "speaking") && (
         <motion.span
           aria-hidden
-          className="absolute inset-[16%] rounded-full bg-[radial-gradient(circle,transparent_55%,rgba(217,135,107,0.45)_70%,transparent_78%)]"
+          className="absolute inset-[16%] rounded-full bg-[radial-gradient(circle,transparent_55%,rgba(176,74,92,0.45)_70%,transparent_78%)]"
           animate={{ scale: 1 + Math.min(Math.max(level!, 0), 1) * 0.45, opacity: 0.35 + Math.min(Math.max(level!, 0), 1) * 0.65 }}
           transition={{ type: "spring", stiffness: 260, damping: 18 }}
         />
@@ -125,9 +125,9 @@ export function VoiceOrb({
         className="relative size-[62%] overflow-hidden rounded-full"
         style={{
           background:
-            "radial-gradient(circle at 34% 28%, #fff6ea 0%, #f6d3ae 20%, #e39a78 48%, #c46f50 74%, #8e4429 100%)",
+            "radial-gradient(circle at 34% 28%, #fff7f0 0%, #f1cfc6 20%, #c77d8b 46%, #8e3446 72%, #4a1420 100%)",
           boxShadow:
-            "inset 0 -18px 40px rgba(110,50,30,0.35), inset 0 10px 24px rgba(255,248,236,0.5), 0 30px 70px -24px rgba(196,111,80,0.55)",
+            "inset 0 -18px 40px rgba(74,20,32,0.35), inset 0 10px 24px rgba(255,248,236,0.5), 0 30px 70px -24px rgba(122,42,54,0.55)",
         }}
         animate={coreAnimation}
         transition={coreTransition}

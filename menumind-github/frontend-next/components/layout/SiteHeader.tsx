@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,12 +13,16 @@ import { Container } from "@/components/ui/Container";
 import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
 import { cn } from "@/lib/utils";
 
-// Same order as the page.
 const LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#discover", label: "Discover" },
   { href: "/#restaurants", label: "Restaurants" },
-  { href: "/#assistant", label: "Assistant" },
-  { href: "/about", label: "About" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#assistant", label: "AI Assistant" },
+];
+/** Extra destinations in the full-screen menu (small screens). */
+const MORE = [
+  { href: "/scan", label: "Scan table QR" },
+  { href: "/about", label: "About MenuMind" },
 ];
 
 /** Which home-page section is currently under the reading line (null when none / not on home). */
@@ -71,7 +75,12 @@ export function SiteHeader() {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = overflow;
+    };
   }, [open]);
 
   return (
@@ -94,7 +103,7 @@ export function SiteHeader() {
             <Logo />
           </Link>
 
-          <nav aria-label="Primary" className="hidden items-center md:flex lg:gap-1">
+          <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {LINKS.map((link) => {
               const page = !link.href.includes("#") && pathname === link.href;
               const current = page || active === link.href.split("#")[1];
@@ -104,7 +113,7 @@ export function SiteHeader() {
                   href={link.href}
                   aria-current={page ? "page" : current ? "location" : undefined}
                   className={cn(
-                    "group relative whitespace-nowrap rounded-full px-3 py-2 text-sm transition-colors duration-300 lg:px-4",
+                    "group relative whitespace-nowrap px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.2em] transition-colors duration-300",
                     current ? "text-ink" : "text-ink-muted hover:text-ink",
                   )}
                 >
@@ -112,7 +121,7 @@ export function SiteHeader() {
                   <span
                     aria-hidden
                     className={cn(
-                      "absolute inset-x-3 bottom-0.5 h-px origin-center rounded-full transition-[transform,background-color] duration-300 ease-out lg:inset-x-4",
+                      "absolute inset-x-4 bottom-0.5 h-px origin-left transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]",
                       current ? "scale-x-100 bg-gold" : "scale-x-0 bg-ink/40 group-hover:scale-x-100 group-focus-visible:scale-x-100",
                     )}
                   />
@@ -123,14 +132,13 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
-            {/* Tablet widths (md..lg) show the nav too, so the button shrinks to its icon to fit. */}
-            <ButtonLink href="/scan" size="sm" aria-label="Scan table QR" className="group hidden whitespace-nowrap sm:inline-flex md:max-lg:px-3">
-              <ScanQrIcon />
-              <span className="md:max-lg:sr-only">Scan table QR</span>
+            <ButtonLink href="/#restaurants" size="sm" className="group hidden whitespace-nowrap sm:inline-flex lg:hidden xl:inline-flex">
+              Explore MenuMind
+              <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
             </ButtonLink>
             <button
               type="button"
-              className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 md:hidden"
+              className="grid size-10 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 lg:hidden"
               aria-label={open ? "Close menu" : "Open menu"}
               aria-expanded={open}
               aria-controls="mobile-nav"
@@ -141,33 +149,53 @@ export function SiteHeader() {
           </div>
         </Container>
 
+        {/* Small screens: a full-screen burgundy menu with oversized links that rise in one by one. */}
         <AnimatePresence>
           {open && (
             <motion.nav
               id="mobile-nav"
               aria-label="Mobile"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-              className="overflow-hidden md:hidden"
+              initial={{ clipPath: "inset(0 0 100% 0)" }}
+              animate={{ clipPath: "inset(0 0 0% 0)" }}
+              exit={{ clipPath: "inset(0 0 100% 0)" }}
+              transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+              className="fixed inset-x-0 bottom-0 top-18 overflow-y-auto bg-wine-deep text-cream lg:hidden"
             >
-              <Container className="flex flex-col gap-1 pb-6 pt-2">
-                {LINKS.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setOpen(false)}
-                    aria-current={active === link.href.split("#")[1] ? "location" : undefined}
-                    className="rounded-xl px-3 py-3 font-display text-2xl text-ink transition-colors hover:bg-ink/5 aria-[current]:text-gold"
-                  >
-                    {link.label}
-                  </Link>
-                ))}
-                <ButtonLink href="/scan" className="group mt-3" onClick={() => setOpen(false)}>
-                  <ScanQrIcon />
-                  Scan table QR
-                </ButtonLink>
+              <Container className="flex min-h-full flex-col justify-between gap-12 pb-10 pt-8">
+                <ol className="flex flex-col">
+                  {LINKS.map((link, i) => (
+                    <motion.li
+                      key={link.href}
+                      initial={{ opacity: 0, y: 28 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.6, delay: 0.18 + i * 0.07, ease: [0.16, 1, 0.3, 1] }}
+                      className="border-b border-cream/15"
+                    >
+                      <Link
+                        href={link.href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active === link.href.split("#")[1] ? "location" : undefined}
+                        className="flex items-baseline gap-4 py-4 font-editorial text-[clamp(2.1rem,9vw,3.4rem)] uppercase leading-none tracking-[-0.02em] transition-colors hover:text-champagne aria-[current]:text-champagne"
+                      >
+                        <span className="font-display text-base normal-case italic text-champagne">{String(i + 1).padStart(2, "0")}</span>
+                        {link.label}
+                      </Link>
+                    </motion.li>
+                  ))}
+                </ol>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.5, delay: 0.5 }}
+                  className="flex flex-wrap gap-x-8 gap-y-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-cream/80"
+                >
+                  {MORE.map((link) => (
+                    <Link key={link.href} href={link.href} onClick={() => setOpen(false)} className="flex items-center gap-2 py-2 hover:text-cream">
+                      {link.href === "/scan" && <ScanQrIcon />}
+                      {link.label}
+                    </Link>
+                  ))}
+                </motion.div>
               </Container>
             </motion.nav>
           )}

@@ -33,7 +33,7 @@ export default async function OrderConfirmationPage({
     <main id="main" className="relative">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[30rem] w-[50rem] -translate-x-1/2 rounded-full bg-wine/25 blur-[140px]"
+        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[30rem] w-[50rem] -translate-x-1/2 rounded-full bg-champagne/30 blur-[140px]"
       />
       <Container className="max-w-2xl pb-20 pt-12 sm:pt-16">
         <Reveal trigger="load" className="text-center">
