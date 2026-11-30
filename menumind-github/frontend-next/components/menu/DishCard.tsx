@@ -29,7 +29,7 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
         />
         <FitBadge dish={dish} className="absolute left-3 top-3" />
         {dish.category && (
-          <span className="absolute right-3 top-3 rounded-full bg-surface/85 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
+          <span className="absolute bottom-3 left-4 rounded-full bg-surface/80 px-2.5 py-1 text-[11px] text-ink-muted backdrop-blur">
             {dish.category}
           </span>
         )}
@@ -38,7 +38,7 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-start gap-2.5">
           <DietMarker kind={dietKind(dish)} className="mt-1.5" />
-          <h3 className="font-editorial text-[1.45rem] uppercase leading-[1.02] tracking-[-0.02em] text-headline">
+          <h3 className="font-display text-2xl leading-tight text-ink">
             <Link
               href={restaurantHref(dish.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`)}
               prefetch
@@ -62,7 +62,7 @@ export function DishCard({ dish, showAdd = true }: { dish: Dish; showAdd?: boole
         </div>
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-5">
-          <span className="font-editorial text-2xl text-ink">{formatPrice(dish.price)}</span>
+          <span className="font-display text-2xl text-gold">{formatPrice(dish.price)}</span>
           {showAdd && <AddToOrderButton dish={dish} className="relative z-10" />}
         </div>
       </div>

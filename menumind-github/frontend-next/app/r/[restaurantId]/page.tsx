@@ -46,7 +46,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
     <main id="main" className="relative overflow-hidden">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[34rem] w-[60rem] -translate-x-1/2 rounded-full bg-champagne/30 blur-[140px]"
+        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-[34rem] w-[60rem] -translate-x-1/2 rounded-full bg-wine/25 blur-[140px]"
       />
 
       {/* Welcome */}
@@ -54,7 +54,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
         <p className="eyebrow reveal-load">Welcome to</p>
         {/* Arriving from the home page, the restaurant's name morphs into this heading. */}
         <ViewTransition name={restaurantTransitionName(menu.restaurant_id)} share="morph">
-          <h1 className="mt-4 w-fit text-balance text-5xl font-editorial font-medium uppercase leading-[0.9] tracking-[-0.03em] text-headline sm:text-8xl">
+          <h1 className="mt-4 w-fit text-balance font-display text-5xl font-medium leading-[0.98] tracking-tight text-ink sm:text-7xl">
             {menu.restaurant_name}
           </h1>
         </ViewTransition>

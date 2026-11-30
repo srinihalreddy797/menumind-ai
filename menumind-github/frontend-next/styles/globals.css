@@ -1,50 +1,43 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   MenuMind design tokens: burgundy & warm cream editorial.
-   Cream paper, charcoal type, burgundy and caramel accents, champagne details.
+   MenuMind design tokens: warm ivory editorial.
+   Ivory paper, charcoal type, muted terracotta and champagne accents.
    Token names are semantic and shared by every page; values carry the theme.
    All text colours meet WCAG AA (>= 4.5:1) on bg, surface and surface-2.
    ------------------------------------------------------------------ */
 @theme {
-  --color-bg: #f5f0e7; /* warm cream */
-  --color-surface: #fbf8f2;
-  --color-surface-2: #efe7da; /* inputs, quiet panels */
-  --color-surface-3: #e6dccb;
-  --color-line: #e3d8c6;
+  --color-bg: #f8f7f3; /* ivory paper */
+  --color-surface: #ffffff;
+  --color-surface-2: #f1eee7; /* inputs, quiet panels */
+  --color-surface-3: #e9e5dd;
+  --color-line: #e9e5dd;
 
-  --color-ink: #292522; /* charcoal */
-  --color-ink-muted: #5c534c;
-  --color-ink-faint: #6b6159;
+  --color-ink: #171717; /* charcoal */
+  --color-ink-muted: #5f5b55;
+  --color-ink-faint: #6f6b65;
 
-  /* Brand */
-  --color-burgundy: #54151f;
-  --color-wine-deep: #38121b;
-  --color-cream: #f5f0e7;
-  --color-caramel: #b78a69; /* decorative only (3:1 on cream) */
-  --color-champagne: #d8bd8d; /* decorative only */
-
-  /* Semantic accents. `accent` is decorative (fills, art, 3D); `gold` is the accent used
-     for text, links and primary actions: a lighter burgundy (9:1 on cream). */
-  --color-accent: #b78a69;
-  --color-wine: #54151f;
-  --color-wine-bright: #7a2a36;
-  --color-headline: #54151f; /* big type: burgundy on cream, champagne at night */
-  --color-amber: #85573a; /* caramel, darkened for text: 5.3:1 */
-  --color-gold: #7a2a36;
-  --color-gold-soft: #54151f;
+  /* Terracotta family. `accent` is decorative (fills, art, 3D); `gold` is the
+     terracotta used for text, links and primary accents (4.8:1 on ivory). */
+  --color-accent: #d9876b;
+  --color-champagne: #d9c7a1;
+  --color-wine: #d9876b;
+  --color-wine-deep: #c46f50;
+  --color-wine-bright: #d9876b;
+  --color-amber: #9a5a3c;
+  --color-gold: #a8573a;
+  --color-gold-soft: #8e4429;
 
   --color-veg: #2f7d4a;
   --color-nonveg: #b23a2a;
   --color-danger: #b3412e;
 
-  --radius-card: 0.375rem;
+  --radius-card: 1.25rem;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
   --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-editorial: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -79,7 +72,7 @@
   }
 
   ::selection {
-    background: rgb(84 21 31 / 0.18);
+    background: rgb(217 135 107 / 0.3);
     color: var(--color-ink);
   }
 
@@ -255,19 +248,19 @@
   }
 }
 
-/* Same sweep for burgundy headline words (resting colour = --color-gold, 9:1), with a caramel glint.
+/* Same sweep for terracotta headline words (resting colour = --color-gold, 4.8:1).
    --shine-delay staggers words so the light flows from one to the next. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   .text-shine {
     background-image: linear-gradient(
       100deg,
-      #7a2a36 0%,
-      #7a2a36 38%,
-      #9c4152 45%,
-      #c08a68 50%,
-      #9c4152 55%,
-      #7a2a36 62%,
-      #7a2a36 100%
+      #a8573a 0%,
+      #a8573a 38%,
+      #c4704f 45%,
+      #e3a283 50%,
+      #c4704f 55%,
+      #a8573a 62%,
+      #a8573a 100%
     );
     background-size: 300% 100%;
     background-position: 100% 0;
@@ -544,72 +537,6 @@ body::after {
   }
 }
 
-/* ---------- Editorial hero (components/home/HomeHero.tsx) ----------
-   --F: headline size, --S: the burger's size, --E: the eyebrow above the headline.
-   Small screens stack everything. From lg the burger (centred at 44%) is tucked behind the
-   foot of "KNOW YOUR", and "PLATE." starts under it, crossing its lower bun. The standfirst
-   sits right of the burger between the lines from xl, below "PLATE." on narrower laptops. */
-.hero-stage {
-  --F: clamp(2.8rem, 14vw, 6.5rem); /* "KNOW YOUR" is about 6.2F wide */
-}
-@media (min-width: 1024px) {
-  .hero-stage {
-    --F: clamp(6rem, 10.2vw, 9.6rem);
-    --S: min(30rem, 37vw);
-    --E: 2.6rem;
-    position: relative;
-    min-height: calc(var(--E) + 0.22 * var(--F) + var(--S) + 5.5rem);
-  }
-  .hero-burger {
-    position: absolute;
-    z-index: 10;
-    top: calc(var(--E) + 0.22 * var(--F));
-    left: calc(44% - var(--S) / 2);
-    width: var(--S);
-  }
-  .hero-line2 {
-    margin-top: calc(0.22 * var(--F) + 0.74 * var(--S) - 0.86 * var(--F));
-    margin-left: calc(44% + 0.1 * var(--S));
-  }
-  .hero-aside {
-    margin-top: 2.25rem;
-    margin-left: auto;
-    max-width: 23rem;
-  }
-}
-@media (min-width: 1280px) {
-  .hero-aside {
-    position: absolute;
-    z-index: 20;
-    top: calc(var(--E) + 0.84 * var(--F));
-    left: calc(44% + var(--S) / 2 + 1.5rem);
-    right: 0;
-    margin: 0;
-    max-width: none;
-  }
-}
-
-/* ---------- Editorial photography: slow scroll parallax (CSS scroll timeline; no JS) ---------- */
-.parallax-media {
-  scale: 1.12;
-}
-@supports (animation-timeline: view()) {
-  .parallax-media {
-    animation: parallax-drift linear both;
-    animation-timeline: view();
-    animation-range: cover;
-  }
-}
-@keyframes parallax-drift {
-  from { translate: 0 -5%; }
-  to { translate: 0 5%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .parallax-media {
-    animation: none;
-  }
-}
-
 /* ---------- Heat scale (components/menu/ChiliScale.tsx): chillies fill up to the level ---------- */
 .chili-fill {
   clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
@@ -622,46 +549,46 @@ body::after {
 }
 
 /* ---------- Evening theme (components/ui/ThemeToggle.tsx) ----------
-   Deep wine instead of cream, with champagne accents. Only token values change,
+   Warm charcoal instead of ivory, same terracotta and gold. Only token values change,
    so every component follows. Text colours keep >= 4.5:1 on bg and surfaces. */
 :root {
-  --hero-bg: #efe6d8;
-  --hero-glow: #f7f1e6;
-  --hero-halo: rgba(216, 189, 141, 0.55);
-  --hero-halo-soft: rgba(216, 189, 141, 0.18);
-  --hero-accent: #85573a;
+  --hero-bg: #eae0d2;
+  --hero-glow: #f2ebdd;
+  --hero-halo: rgba(217, 191, 165, 0.75);
+  --hero-halo-soft: rgba(217, 191, 165, 0.25);
+  --hero-accent: #8a4e33;
 }
 
 html[data-theme="evening"] {
   color-scheme: dark;
-  --color-bg: #1d0d12;
-  --color-surface: #271319;
-  --color-surface-2: #31181f;
-  --color-surface-3: #3d1f27;
-  --color-line: #46262e;
-  --color-ink: #f5f0e7;
-  --color-ink-muted: #d6c9bb;
-  --color-ink-faint: #b9aa9b;
-  --color-accent: #b78a69;
-  --color-champagne: #8f7652;
-  --color-wine: #7a2a36;
-  --color-wine-bright: #b04a5c;
-  --color-headline: #ecd3ae;
-  --color-amber: #d8ad86;
-  --color-gold: #e2c195;
-  --color-gold-soft: #d8bd8d;
+  --color-bg: #17130f;
+  --color-surface: #211b16;
+  --color-surface-2: #2a231d;
+  --color-surface-3: #352c25;
+  --color-line: #3a3028;
+  --color-ink: #f3ece2;
+  --color-ink-muted: #c9beb0;
+  --color-ink-faint: #a89c8e;
+  --color-accent: #d9876b;
+  --color-champagne: #7a674b;
+  --color-wine: #c46f50;
+  --color-wine-deep: #a85a3e;
+  --color-wine-bright: #e0937a;
+  --color-amber: #dba07c;
+  --color-gold: #e8977a;
+  --color-gold-soft: #d9876b;
   --color-veg: #6cc08a;
   --color-nonveg: #e8735f;
   --color-danger: #ec7a64;
 
-  --hero-bg: #221015;
-  --hero-glow: #2c151b;
-  --hero-halo: rgba(183, 138, 105, 0.3);
-  --hero-halo-soft: rgba(183, 138, 105, 0.08);
-  --hero-accent: #d8ad86;
+  --hero-bg: #1c1612;
+  --hero-glow: #2a2019;
+  --hero-halo: rgba(150, 95, 60, 0.34);
+  --hero-halo-soft: rgba(150, 95, 60, 0.1);
+  --hero-accent: #dba07c;
 }
 html[data-theme="evening"] ::selection {
-  background: rgb(216 189 141 / 0.3);
+  background: rgb(217 135 107 / 0.4);
 }
 html[data-theme="evening"] body::after {
   background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgb(0 0 0 / 0.35) 100%);
@@ -675,10 +602,10 @@ html[data-theme="evening"] .surface {
     0 0 0 1px var(--color-line),
     0 24px 48px -36px rgb(0 0 0 / 0.6);
 }
-/* Champagne sweep so headline accents stay readable on deep wine. */
+/* Lighter terracotta sweep so headline accents stay readable on charcoal. */
 @supports ((-webkit-background-clip: text) or (background-clip: text)) {
   html[data-theme="evening"] .text-shine {
-    background-image: linear-gradient(100deg, #e2c195 0%, #e2c195 38%, #ecd2aa 45%, #f8ead2 50%, #ecd2aa 55%, #e2c195 62%, #e2c195 100%);
+    background-image: linear-gradient(100deg, #e8977a 0%, #e8977a 38%, #f0ae92 45%, #f8d0bd 50%, #f0ae92 55%, #e8977a 62%, #e8977a 100%);
   }
 }
 @media print {
@@ -699,17 +626,15 @@ html[data-theme="evening"] .surface {
 @keyframes river-flow {
   to { stroke-dashoffset: calc(-1 * var(--cycle)); }
 }
-/* Slow ripples spreading on the wine's surface; droplets bob as if suspended. */
-.spill-ripple {
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  animation: spill-ripple 4s ease-out infinite paused;
+/* The translucent sheets sway against each other a little; droplets bob as if suspended. */
+.spill-sheet {
+  animation: sheet-sway 7s ease-in-out infinite alternate paused;
 }
-@keyframes spill-ripple {
-  0% { opacity: 0; transform: scale(0.3); }
-  25% { opacity: 0.45; }
-  100% { opacity: 0; transform: scale(1.4); }
+.spill-sheet-b { animation-duration: 5.5s; animation-direction: alternate-reverse; }
+.spill-sheet-c { animation-duration: 6.3s; animation-delay: -2s; }
+@keyframes sheet-sway {
+  from { transform: translate(-1.5px, -1px); }
+  to { transform: translate(1.5px, 1.5px); }
 }
 .spill-drop {
   animation: drop-bob 4.5s ease-in-out infinite alternate paused;
@@ -730,7 +655,22 @@ html[data-theme="evening"] .surface {
   0% { opacity: 0.7; transform: scale(0.4); }
   100% { opacity: 0; transform: scale(1.6); }
 }
-[data-flowing] :is(.river-glint, .river-ripple, .river-sparkle, .spill-ripple, .spill-drop, .pour-ring),
+/* The glass floats gently; its shadow on the paper breathes with it. */
+.wine-glass { animation: glass-float 6s ease-in-out infinite alternate paused; }
+@keyframes glass-float {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-8px) rotate(1deg); }
+}
+.wine-glass-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glass-shadow 6s ease-in-out infinite alternate paused;
+}
+@keyframes glass-shadow {
+  from { transform: scale(1); opacity: 0.18; }
+  to { transform: scale(0.88); opacity: 0.12; }
+}
+[data-flowing] :is(.river-glint, .river-ripple, .river-sparkle, .spill-sheet, .spill-drop, .pour-ring, .wine-glass, .wine-glass-shadow),
 [data-flowing] .liquid-rail::after {
   animation-play-state: running;
 }
@@ -761,10 +701,10 @@ ol .liquid-node[data-reached] {
   transform: scale(1.3);
 }
 
-/* Mobile: a slim stream of the same wine: a burgundy centre fading to translucent rose edges. */
+/* Mobile: a slim translucent stream of the same wine: dark rims, rose body, a deeper fold. */
 .liquid-rail {
   overflow: hidden;
-  background: linear-gradient(90deg, rgb(214 143 155 / 0.45) 0%, rgb(178 74 99 / 0.75) 26%, #6e1129 50%, rgb(178 74 99 / 0.75) 74%, rgb(214 143 155 / 0.45) 100%);
+  background: linear-gradient(90deg, #3d0a17 0 9%, rgb(228 170 178 / 0.75) 9% 48%, rgb(142 31 59 / 0.8) 48% 70%, rgb(232 182 187 / 0.7) 70% 91%, #5a1022 91% 100%);
   box-shadow: 0 6px 14px -4px rgb(91 26 44 / 0.3);
 }
 .liquid-rail::after {
@@ -783,9 +723,11 @@ ol .liquid-node[data-reached] {
   .river-glint,
   .river-ripple,
   .river-sparkle,
-  .spill-ripple,
+  .spill-sheet,
   .spill-drop,
   .pour-ring,
+  .wine-glass,
+  .wine-glass-shadow,
   .liquid-rail::after {
     animation: none !important;
   }

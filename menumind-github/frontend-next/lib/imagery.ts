@@ -69,7 +69,7 @@ export const PHOTO_GRADE = "[filter:saturate(0.9)_contrast(1.04)_sepia(0.06)]";
 
 /** Caption for the restaurant's own photo: warmer, so it reads as the real thing. */
 export const SERVED_CAPTION_CLASS =
-  "absolute bottom-3 left-3 rounded-full bg-[#54151f]/85 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm";
+  "absolute bottom-3 left-3 rounded-full bg-[#8e4429]/85 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white backdrop-blur-sm";
 
 /** Quiet corner caption; always shown with illustrative photos. */
 export const CAPTION_CLASS =

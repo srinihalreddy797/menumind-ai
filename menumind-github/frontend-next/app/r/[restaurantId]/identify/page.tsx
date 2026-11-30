@@ -17,7 +17,7 @@ export default async function IdentifyPage({ params }: { params: Promise<{ resta
     <main id="main" className="relative">
       <div
         aria-hidden
-        className="pointer-events-none absolute -top-40 left-1/3 -z-10 h-[28rem] w-[50rem] rounded-full bg-champagne/30 blur-[140px]"
+        className="pointer-events-none absolute -top-40 left-1/3 -z-10 h-[28rem] w-[50rem] rounded-full bg-wine/20 blur-[140px]"
       />
       <Container className="pb-20 pt-8 sm:pt-12">
         <Link

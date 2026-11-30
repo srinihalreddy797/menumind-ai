@@ -212,10 +212,10 @@ export function LiveAsk({
       {/* Restaurant + suggestions */}
       <div className="mt-4 flex w-full flex-wrap items-center justify-center gap-2">
         {restaurants.length === 1 && restaurant && (
-          <span className="rounded-full bg-wine/10 px-4 py-2 text-xs text-gold">Asking {restaurant.restaurant_name}</span>
+          <span className="rounded-full bg-wine/40 px-4 py-2 text-xs text-gold-soft">Asking {restaurant.restaurant_name}</span>
         )}
         {restaurants.length > 1 && (
-          <label className="relative flex items-center rounded-full bg-wine/10 text-xs text-gold">
+          <label className="relative flex items-center rounded-full bg-wine/40 text-xs text-gold-soft">
             <span className="sr-only">Restaurant to ask</span>
             <select
               value={restaurantId}
