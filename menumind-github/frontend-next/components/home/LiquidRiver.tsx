@@ -1,4 +1,4 @@
-import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, useEffect, useId, useImperativeHandle, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 /**
  * "How it works" road: one continuous, organically flowing spill of wine, poured from the glass
@@ -160,7 +160,13 @@ function buildSpill(path: SVGPathElement, w: number): Spill | null {
   };
 }
 
-export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRiver({ d, w, h, source }, revealRef) {
+/** Extra room above/below the section inside the reveal wrapper, so splashes past the edges aren't cut off. */
+const REVEAL_PAD_TOP = 40;
+const REVEAL_PAD_BOTTOM = 80;
+/** Margin drawn around the course in the still image, so the shadow and outer droplets aren't clipped. */
+const IMG_PAD = 60;
+
+export const LiquidRiver = forwardRef<HTMLDivElement, Props>(function LiquidRiver({ d, w, h, source }, revealRef) {
   const id = useId().replace(/:/g, "");
   const ids = {
     rose: `sp-rose-${id}`,
@@ -168,8 +174,6 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
     light: `sp-light-${id}`,
     drop: `sp-drop-${id}`,
     shadow: `sp-shadow-${id}`,
-    soft: `sp-soft-${id}`,
-    reveal: `sp-reveal-${id}`,
   };
   const flow = (cycle: number) => ({ "--cycle": `${cycle}px` }) as CSSProperties;
   const course = useRef<SVGPathElement>(null);
@@ -181,8 +185,60 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d]);
 
+  // Performance: the static wine (sheets, rims, blurred shadow, droplets) is drawn live once, then
+  // turned into a still image of itself, so scrolling never re-runs its blur filters. It's revealed
+  // with transforms only (StoryLine animates --reveal from 0 to 1; .river-reveal in globals.css).
+  const staticSvg = useRef<SVGSVGElement>(null);
+  const [still, setStill] = useState<{ url: string; d: string } | null>(null);
+  useEffect(() => {
+    const el = staticSvg.current;
+    if (!spill || !el) return;
+    const clone = el.cloneNode(true) as SVGSVGElement;
+    clone.removeAttribute("style");
+    clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    clone.setAttribute("width", String(w + 2 * IMG_PAD));
+    clone.setAttribute("height", String(h + 2 * IMG_PAD));
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+    const img = new Image();
+    img.src = url;
+    let adopted = false;
+    let cancelled = false;
+    // Swap only once the image is decoded, so there's never a blank frame.
+    img
+      .decode()
+      .then(() => {
+        if (cancelled) return;
+        adopted = true;
+        setStill({ url, d });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      if (!adopted) URL.revokeObjectURL(url);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spill]);
+  useEffect(() => () => void (still && URL.revokeObjectURL(still.url)), [still]);
+  const showStill = still?.d === d;
+
+  const svgBox = { position: "absolute", left: 0, top: REVEAL_PAD_TOP, width: "100%", height: h, overflow: "visible" } as const;
+  // maxWidth: none overrides the site-wide img { max-width: 100% }, which would squash the wider-than-the-section image.
+  const stillBox = { position: "absolute", left: -IMG_PAD, top: REVEAL_PAD_TOP - IMG_PAD, width: `calc(100% + ${2 * IMG_PAD}px)`, maxWidth: "none", height: h + 2 * IMG_PAD } as const;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden className="absolute inset-0 size-full overflow-visible">
+    <>
+    {/* Reveal without repainting: the frame slides down (clipping), the wine inside slides back up
+        by the same amount (so it stays put), and a short fade softens the front. Transforms only. */}
+    <div ref={revealRef} aria-hidden className="river-reveal pointer-events-none absolute inset-x-0" style={{ top: -REVEAL_PAD_TOP, bottom: -REVEAL_PAD_BOTTOM }}>
+    <div className="river-reveal-inner">
+    {/* only for measuring the course */}
+    <svg aria-hidden width="0" height="0" style={{ position: "absolute", visibility: "hidden" }}>
+      <path ref={course} d={d} />
+    </svg>
+    {showStill ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={still.url} alt="" draggable={false} style={stillBox} />
+    ) : (
+    <svg ref={staticSvg} viewBox={`${-IMG_PAD} ${-IMG_PAD} ${w + 2 * IMG_PAD} ${h + 2 * IMG_PAD}`} preserveAspectRatio="none" style={stillBox}>
       <defs>
         <linearGradient id={ids.rose} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
           <stop offset="0" stopColor="#e4aab2" />
@@ -207,50 +263,31 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
         <filter id={ids.shadow} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="12" />
         </filter>
-        <filter id={ids.soft} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation="1.1" />
-        </filter>
-        {/* Scroll reveal: a broad stroke along the course (wide enough for the splashes), drawn by StoryLine. */}
-        <mask id={ids.reveal} maskUnits="userSpaceOnUse" x={-300} y={-300} width={w + 600} height={h + 600}>
-          <path ref={revealRef} d={d} fill="none" stroke="#fff" strokeWidth={190} strokeLinecap="round" pathLength={1} style={{ strokeDasharray: 1, strokeDashoffset: 1 }} />
-        </mask>
       </defs>
 
-      {/* The course itself, used only to measure the spill. */}
-      <path ref={course} d={d} fill="none" stroke="none" />
-
-      {/* Ripples where the wine lands. */}
-      <g fill="none">
-        <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#d4ad6a" strokeWidth={1.1} className="pour-ring" />
-        <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#c98692" strokeWidth={1.1} className="pour-ring pour-ring-late" />
-      </g>
 
       {spill && (
-        <g mask={`url(#${ids.reveal})`}>
+        <g>
           {/* soft shadow on the paper */}
           <path d={spill.shadow} fill="#5b1a2c" fillOpacity={0.12} filter={`url(#${ids.shadow})`} transform="translate(0 16)" />
           {/* translucent sheets, folding over each other: overlaps darken like real liquid */}
-          <g className="spill-sheet spill-sheet-a">
+          <g>
             <path d={spill.sheets.rose} fill={`url(#${ids.rose})`} fillOpacity={0.62} />
             <path d={spill.rims.roseOuter} fill="#3d0a17" fillOpacity={0.88} />
             <path d={spill.rims.roseInner} fill="#5a1022" fillOpacity={0.55} />
           </g>
-          <g className="spill-sheet spill-sheet-b">
+          <g>
             <path d={spill.sheets.light} fill={`url(#${ids.light})`} fillOpacity={0.45} />
             <path d={spill.rims.light} fill="#4a0c1d" fillOpacity={0.7} />
           </g>
-          <g className="spill-sheet spill-sheet-c">
+          <g>
             <path d={spill.sheets.wine} fill={`url(#${ids.wine})`} fillOpacity={0.72} />
             <path d={spill.rims.wine} fill="#2e0610" fillOpacity={0.9} />
           </g>
-          {/* glossy streaks on the surface, with light sliding along them */}
-          <path d={spill.gloss[0]} fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="150 90" filter={`url(#${ids.soft})`} className="river-ripple" style={flow(240)} />
-          <path d={spill.gloss[1]} fill="none" stroke="#fde8ea" strokeOpacity={0.6} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="90 210" filter={`url(#${ids.soft})`} className="river-glint" style={flow(300)} />
-          <path d={spill.gloss[2]} fill="none" stroke="#fff" strokeOpacity={0.4} strokeWidth={1.2} strokeLinecap="round" strokeDasharray="60 160" className="river-ripple" style={flow(220)} />
           {/* splash crowns and droplets */}
           <path d={spill.crowns} fill={`url(#${ids.rose})`} fillOpacity={0.8} stroke="#5a1022" strokeOpacity={0.55} strokeWidth={0.7} />
           {spill.drops.map((drop, i) => (
-            <g key={i} className="spill-drop" style={{ animationDelay: `${drop.delay.toFixed(2)}s` }}>
+            <g key={i}>
               <circle cx={drop.x} cy={drop.y} r={drop.r} fill={`url(#${ids.drop})`} stroke="#4a0c1d" strokeOpacity={0.45} strokeWidth={0.6} />
               <circle cx={drop.x - drop.r * 0.32} cy={drop.y - drop.r * 0.35} r={Math.max(0.5, drop.r * 0.28)} fill="#fff" fillOpacity={0.85} />
             </g>
@@ -258,6 +295,29 @@ export const LiquidRiver = forwardRef<SVGPathElement, Props>(function LiquidRive
         </g>
       )}
     </svg>
+    )}
+    {/* Moving light on the surface: its own layer, no filters; paused while scrolling (globals.css). */}
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={svgBox}>
+      {spill && (
+        <g>
+          {/* glossy streaks on the surface, with light sliding along them */}
+          <path d={spill.gloss[0]} fill="none" stroke="#fff" strokeOpacity={0.55} strokeWidth={1.6} strokeLinecap="round" strokeDasharray="150 90" className="river-ripple" style={flow(240)} />
+          <path d={spill.gloss[1]} fill="none" stroke="#fde8ea" strokeOpacity={0.6} strokeWidth={2.2} strokeLinecap="round" strokeDasharray="90 210" className="river-glint" style={flow(300)} />
+          <path d={spill.gloss[2]} fill="none" stroke="#fff" strokeOpacity={0.4} strokeWidth={1.2} strokeLinecap="round" strokeDasharray="60 160" className="river-ripple" style={flow(220)} />
+        </g>
+      )}
+    </svg>
+    </div>
+    <div className="river-reveal-fade" />
+    </div>
+    {/* Ripples where the wine lands (outside the reveal). */}
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-hidden className="pointer-events-none absolute inset-0 size-full overflow-visible">
+      <g fill="none">
+        <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#d4ad6a" strokeWidth={1.1} className="pour-ring" />
+        <ellipse cx={source.x} cy={source.y + 6} rx={28} ry={7} stroke="#c98692" strokeWidth={1.1} className="pour-ring pour-ring-late" />
+      </g>
+    </svg>
+    </>
   );
 });
 

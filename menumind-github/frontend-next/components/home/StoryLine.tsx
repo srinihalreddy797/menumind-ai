@@ -43,7 +43,7 @@ function scalePath(d: string, w: number, h: number) {
 export function StoryLine() {
   const [box, setBox] = useState({ w: 1000, h: 1000 });
   const section = useRef<HTMLDivElement>(null);
-  const reveal = useRef<SVGPathElement>(null);
+  const reveal = useRef<HTMLDivElement>(null);
   const glass = useRef<WineGlassHandle>(null);
   const rail = useRef<HTMLOListElement>(null);
 
@@ -54,7 +54,22 @@ export function StoryLine() {
       for (const entry of entries) entry.target.toggleAttribute("data-flowing", entry.isIntersecting);
     });
     targets.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    // While the page is scrolling, the river's sliding highlights pause (data-scrolling, globals.css):
+    // the page is already moving, and it keeps every scroll frame cheap.
+    let timer = 0;
+    const onScroll = () => {
+      const el = section.current;
+      if (!el) return;
+      if (!el.hasAttribute("data-scrolling")) el.setAttribute("data-scrolling", "");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => el.removeAttribute("data-scrolling"), 180);
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // Mobile: each milestone bead lights up as its step scrolls into view.
@@ -82,7 +97,7 @@ export function StoryLine() {
     observer.observe(root);
     const nodes = Array.from(root.querySelectorAll<HTMLElement>("[data-node]"));
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      mask.style.strokeDashoffset = "0";
+      mask.style.setProperty("--reveal", "1");
       glass.current?.setProgress(1); // the finished state: glass emptied, wine spilled
       nodes.forEach((n) => n.setAttribute("data-reached", ""));
       root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el) => (el.style.opacity = "1"));
@@ -103,11 +118,11 @@ export function StoryLine() {
           scrollTrigger: { trigger: root, start: "top 95%", end: "top 30%", scrub: 0.8 },
           onUpdate: () => glass.current?.setProgress(pour.p),
         });
-        // The river pours down the page with scroll; its rounded front is the advancing liquid.
+        // The river pours down the page with scroll: a CSS mask on its wrapper slides down (--reveal 0..1).
         gsap.fromTo(
           mask,
-          { strokeDashoffset: 1 },
-          { strokeDashoffset: 0, ease: "none", scrollTrigger: { trigger: root, start: "top 70%", end: "bottom 70%", scrub: 0.8 } },
+          { "--reveal": 0 },
+          { "--reveal": 1, ease: "none", scrollTrigger: { trigger: root, start: "top 70%", end: "bottom 70%", scrub: 0.8 } },
         );
         root.querySelectorAll<HTMLElement>("[data-stage]").forEach((el, i) => {
           // A milestone lights up as its step enters the viewport (and dims if you scroll back above it).

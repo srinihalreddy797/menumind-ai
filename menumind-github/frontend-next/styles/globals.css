@@ -652,6 +652,38 @@ html[data-theme="evening"] .rs-light :is([class*="border-chocolate"], [class*="d
 html[data-theme="evening"] .rs-light .hover\:text-burgundy:hover { color: #e2c195; }
 html[data-theme="evening"] .rs-card { background-color: #2a1a14; color: #f5efe4; }
 
+/* ---------- "How it works" river reveal (components/home/LiquidRiver.tsx) ----------
+   --reveal (0..1) is animated by StoryLine. The frame is moved up so its bottom edge is the wine's
+   front; the content is moved back down by the same amount so it stays in place. Only transforms
+   change, so the browser moves cached layers instead of repainting the wine on every frame. */
+.river-reveal {
+  --reveal: 0;
+  overflow: hidden;
+  transform: translate3d(0, calc((var(--reveal) - 1) * 100%), 0);
+  /* whole pixels, so frame and content line up exactly at the edge (no 1px sliver); ignored where unsupported */
+  transform: translate3d(0, round(calc((var(--reveal) - 1) * 100%), 1px), 0);
+  will-change: transform;
+}
+.river-reveal-inner {
+  position: absolute;
+  inset: 0;
+  transform: translate3d(0, calc((1 - var(--reveal)) * 100%), 0);
+  transform: translate3d(0, round(calc((1 - var(--reveal)) * 100%), 1px), 0);
+  will-change: transform;
+}
+/* soft front: the wine fades into the page just above the edge (gone once fully revealed) */
+.river-reveal-fade {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 160px;
+  background: linear-gradient(to bottom, transparent, var(--color-bg) 85%);
+  opacity: min(1, calc((1 - var(--reveal)) * 25));
+}
+[data-scrolling] :is(.river-glint, .river-ripple, .river-sparkle, .pour-ring) {
+  animation-play-state: paused !important;
+}
+
 /* ---------- "How it works" wine spill (components/home/LiquidRiver.tsx) ---------- */
 /* Light drifts downstream along the gold threads; each layer's --cycle is its dash pattern length,
    so loops are seamless. Everything is paused unless the section is on screen ([data-flowing]). */
