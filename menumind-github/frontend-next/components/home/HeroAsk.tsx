@@ -32,7 +32,7 @@ export function HeroAsk() {
   }
 
   return (
-    <div className="mx-auto mt-6 w-full max-w-md">
+    <div className="mx-auto mt-4 w-full max-w-md">
       <form
         onSubmit={onSubmit}
         className="flex items-center gap-2 rounded-full bg-[#fbf8f2] py-1.5 pl-5 pr-1.5 shadow-[0_18px_40px_-18px_rgba(46,28,22,0.45),0_0_0_1px_rgba(183,138,105,0.3)] focus-within:shadow-[0_18px_40px_-18px_rgba(46,28,22,0.45),0_0_0_2px_rgba(90,26,38,0.45)]"

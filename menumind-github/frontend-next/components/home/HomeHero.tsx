@@ -88,7 +88,7 @@ export function HomeHero() {
           </Reveal>
         </div>
 
-        <Reveal trigger="load" delay={0.2} className="relative mx-auto w-full max-w-[40rem]">
+        <Reveal trigger="load" delay={0.2} className="relative mx-auto w-full max-w-[40rem] lg:-mt-20 lg:max-w-[35rem]">
           <BurgerStage />
           <HeroAsk />
         </Reveal>
