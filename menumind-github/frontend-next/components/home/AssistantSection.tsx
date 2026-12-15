@@ -22,16 +22,16 @@ export function AssistantSection() {
       <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-10">
         <div className="relative lg:col-span-5">
           <SectionIntro
-            number="03"
-            eyebrow="AI chat & voice"
+            number="01"
+            eyebrow="Voice & chat assistant"
             title={
               <>
-                Ask before <em className="font-normal italic text-gold">you order.</em>
+                Just ask, <em className="font-normal italic text-gold">out loud.</em>
               </>
             }
           >
-            Type or simply speak. MenuMind answers from the restaurant&apos;s own menu, remembers what you said, and
-            tells you plainly when the menu doesn&apos;t know. Try it here.
+            Tap the orb and speak, or type. MenuMind answers from the restaurant&apos;s own menu, reads the answer back,
+            remembers what you said, and tells you plainly when the menu doesn&apos;t know. Try it here.
           </SectionIntro>
           <Reveal delay={0.1}>
             <dl className="mt-10 grid gap-x-8 gap-y-6 sm:grid-cols-2">
@@ -68,7 +68,7 @@ export function AssistantSection() {
 async function AssistantWithData() {
   try {
     const restaurants = await getAssistantRestaurants();
-    return restaurants.length ? <LiveAsk restaurants={restaurants} orbSize={128} /> : <LiveAskPlaceholder offline />;
+    return restaurants.length ? <LiveAsk restaurants={restaurants} orbSize={168} /> : <LiveAskPlaceholder offline />;
   } catch {
     return <LiveAskPlaceholder offline />;
   }

@@ -13,18 +13,9 @@ export type HomeData = {
   restaurants: HomeRestaurant[];
   /** All dishes across restaurants, in menu order. */
   dishes: Dish[];
-  /** The dish sculpted in the hero's 3D scene. */
-  featured: Dish | null;
   /** A few contrasting dishes for the food-intelligence section. */
   spotlight: Dish[];
 };
-
-/** Prefer a dish with a rich ingredient list and a photo, so the 3D scene has something to show. */
-function pickFeatured(dishes: Dish[]): Dish | null {
-  const biryani = dishes.find((d) => /biryani/i.test(d.name));
-  if (biryani) return biryani;
-  return [...dishes].sort((a, b) => b.ingredients.length - a.ingredients.length)[0] ?? null;
-}
 
 /** Up to `limit` dishes with distinct names, alternating restaurants, photos first. */
 function pickSpotlight(restaurants: HomeRestaurant[], limit = 4): Dish[] {
@@ -51,7 +42,7 @@ export const getHomeData = cache(async (): Promise<HomeData> => {
   const menus = await Promise.all(list.map((r) => getRestaurantMenu(r.restaurant_id)));
   const restaurants = list.map((r, i) => ({ ...r, items: menus[i].items, summary: summarizeMenu(menus[i].items) }));
   const dishes = restaurants.flatMap((r) => r.items);
-  return { restaurants, dishes, featured: pickFeatured(dishes), spotlight: pickSpotlight(restaurants) };
+  return { restaurants, dishes, spotlight: pickSpotlight(restaurants) };
 });
 
 /** Same as getHomeData but never throws: sections render a graceful state instead. */

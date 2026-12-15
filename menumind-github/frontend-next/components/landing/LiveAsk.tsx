@@ -9,7 +9,6 @@ import { AssistantAvatar } from "@/components/chat/AssistantAvatar";
 import { FollowUps } from "@/components/chat/FollowUps";
 import { Steam } from "@/components/chat/Steam";
 import { Markdown } from "@/components/chat/Markdown";
-import { HERO_ASK_EVENT, type HeroAskDetail } from "@/components/home/HeroAsk";
 import { VoiceOrb, type VoiceState } from "@/components/voice/VoiceOrb";
 import { Waveform } from "@/components/voice/Waveform";
 import { useChat } from "@/hooks/useChat";
@@ -18,6 +17,7 @@ import { useVoiceAssistant } from "@/hooks/useVoiceAssistant";
 import type { AssistantRestaurant } from "@/lib/data/restaurants";
 import { restaurantHref } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { HERO_ASK_EVENT, type HeroAskDetail } from "@/components/home/HeroAsk";
 
 /** Cycles through questions by "typing" them, for the empty input's placeholder. */
 function useTypewriter(phrases: string[], enabled: boolean) {

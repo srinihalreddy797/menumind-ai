@@ -3,8 +3,8 @@ import { Suspense, type ReactNode } from "react";
 import { Ornament } from "@/components/art/Ornament";
 import { BackendOfflineHint, StatusPanel } from "@/components/feedback/StatusPanel";
 import { AssistantSection } from "@/components/home/AssistantSection";
+import { ExplodedDish } from "@/components/home/ExplodedDish";
 import { FinalCta } from "@/components/home/FinalCta";
-import { HomeHero } from "@/components/home/HomeHero";
 import { RestaurantExplorer } from "@/components/home/RestaurantExplorer";
 import { SectionIntro } from "@/components/home/SectionIntro";
 import { StoryLine } from "@/components/home/StoryLine";
@@ -18,15 +18,28 @@ export default function HomePage() {
   return (
     <>
       <SmoothScroll />
-      <SiteHeader />
-      {/* The story: what MenuMind is → how it works → where to use it → try the assistant. */}
+      {/* The page opens on a coloured hero, so the header floats as a capsule from the start. */}
+      <SiteHeader solid />
+      {/* The story: the menu talking back (hero) → a dish taken apart → 01 ask it, by voice or text →
+          02 how it works → 03 pick a restaurant → a closing invitation. */}
       <main id="main" className="relative z-[1]">
-        <HomeHero />
+        {/* Scroll-driven exploded view of a real menu dish: it comes apart into labelled ingredients, then plates up. */}
+        <section id="inside-the-dish" aria-label="Inside the dish">
+          <Suspense fallback={<ExplodedDish dish={null} />}>
+            <InsideTheDish />
+          </Suspense>
+        </section>
+        {/* A soft hand-off from the footage's warm cream into the page's ivory. */}
+        <div aria-hidden className="h-32 bg-gradient-to-b from-[#f7e3ca] to-bg sm:h-40" />
+
+        <AssistantSection />
+
+        <Ornament />
 
         <section id="how-it-works" className="py-28 sm:py-36">
           <Container>
             <SectionIntro
-              number="01"
+              number="02"
               eyebrow="How it works"
               title={
                 <>
@@ -48,7 +61,7 @@ export default function HomePage() {
         <section id="restaurants" className="py-28 sm:py-36">
           <Container>
             <SectionIntro
-              number="02"
+              number="03"
               eyebrow="Restaurants"
               title={
                 <>
@@ -69,15 +82,20 @@ export default function HomePage() {
 
         <Ornament />
 
-        <AssistantSection />
-
-        <Ornament />
-
         <FinalCta />
       </main>
       <SiteFooter />
     </>
   );
+}
+
+/** The exploded-view dish: Veg Hakka Noodles from the menu data (labels, price, links); static copy if offline. */
+async function InsideTheDish() {
+  const data = await getHomeDataSafe();
+  const dish = data?.dishes.find((d) => /hakka/i.test(d.name)) ?? null;
+  // The hero's card stack: every dish on the menus, the noodles first (the story that follows).
+  const dishes = data ? [...(dish ? [dish] : []), ...data.dishes.filter((d) => d !== dish)] : [];
+  return <ExplodedDish dish={dish} dishes={dishes} offline={!data} />;
 }
 
 /** Streams a data-driven section; shows a calm offline note if the backend is unreachable or asleep. */

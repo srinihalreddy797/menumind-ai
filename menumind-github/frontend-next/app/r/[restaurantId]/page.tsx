@@ -4,11 +4,10 @@ import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
 
 import { DishVisual } from "@/components/menu/DishVisual";
-import { RecentlyViewed } from "@/components/menu/RecentlyViewed";
 import { Reveal } from "@/components/motion/Reveal";
 import { LiveAsk } from "@/components/landing/LiveAsk";
 import { PreferencesButton } from "@/components/preferences/PreferencesButton";
-import { TastingMenu } from "@/components/restaurant/TastingMenu";
+import { MenuBook } from "@/components/restaurant/MenuBook";
 import { buttonStyles } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { ScanQrIcon } from "@/components/ui/ScanQrIcon";
@@ -16,14 +15,13 @@ import { listRestaurants } from "@/lib/api/restaurants";
 import { toDishRef } from "@/lib/chat/dishMentions";
 import { buildSuggestions } from "@/lib/chat/suggestions";
 import { getRestaurantMenu } from "@/lib/data/restaurants";
-import { DISH_PHOTO_SIZES, dishPhoto, ILLUSTRATIVE_CAPTION, PHOTO_GRADE, restaurantPhoto, SERVED_CAPTION, servedPhoto, SPICES_PHOTO } from "@/lib/imagery";
+import { dishPhoto, ILLUSTRATIVE_CAPTION, PHOTO_GRADE, restaurantPhoto, SERVED_CAPTION, servedPhoto, SPICES_PHOTO } from "@/lib/imagery";
 import { describeSpiceRange, menuHighlights, summarizeMenu } from "@/lib/menu";
 import { restaurantHref } from "@/lib/navigation";
-import { dishTransitionName, restaurantTransitionName } from "@/lib/transitions";
+import { restaurantTransitionName } from "@/lib/transitions";
 import type { Dish } from "@/lib/types";
 import { formatPrice } from "@/lib/utils";
 
-const ROMAN = ["I", "II", "III"];
 const hasPhoto = (dish: Dish) => Boolean(servedPhoto(dish) ?? dishPhoto(dish));
 const isDrink = (dish: Dish) => Boolean(dish.category?.toLowerCase().includes("bever"));
 /** Caption for a dish photo: the restaurant's own, or an illustrative stand-in. */
@@ -31,7 +29,7 @@ const photoNote = (dish: Dish) => (servedPhoto(dish) ? SERVED_CAPTION : dishPhot
 
 /**
  * A restaurant's own page, laid out like a restaurant's editorial website and built only from
- * that restaurant's menu data: introduction → the kitchen → signature plates → the menu (each
+ * that restaurant's menu data: introduction → the kitchen → the menu book (page by page, ordering included) (each
  * dish opens in place) → ask MenuMind (about this menu only, by text or voice).
  */
 export default async function RestaurantOverviewPage({ params }: { params: Promise<{ restaurantId: string }> }) {
@@ -46,7 +44,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
     .catch(() => 0);
   const room = restaurantPhoto(index);
 
-  // Signature plates: food with photographs first, drinks last.
+  // A plate for the kitchen section: food with photographs first, drinks last.
   const signature = [...menu.items]
     .sort((a, b) => Number(isDrink(a)) - Number(isDrink(b)) || Number(hasPhoto(b)) - Number(hasPhoto(a)))
     .slice(0, 3);
@@ -61,7 +59,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
   const sections = summary.categories.length;
 
   return (
-    <main id="main" className="rs-page relative overflow-hidden">
+    <main id="main" className="rs-page relative overflow-clip">
       {/* 1 · Introduction: a candlelit dining room (day and evening): the room photo as a dim, warm backdrop, the name in cream */}
       <section className="relative isolate flex items-center bg-[#1a100c] pb-24 pt-14 text-cream sm:pb-32 sm:pt-20 lg:min-h-[40rem]">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -104,7 +102,7 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
             </Reveal>
 
             <Reveal trigger="load" delay={0.22} className="mt-10 flex flex-wrap items-center gap-3">
-              <a href="#menu" className={buttonStyles({ className: "group bg-[#e2c195] text-chocolate hover:bg-cream hover:text-chocolate" })}>
+              <a href="#menu-book" className={buttonStyles({ className: "group bg-[#e2c195] text-chocolate hover:bg-cream hover:text-chocolate" })}>
                 See the menu
                 <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-0.5" aria-hidden />
               </a>
@@ -181,90 +179,29 @@ export default async function RestaurantOverviewPage({ params }: { params: Promi
         </Container>
       </section>
 
-      {/* 3 · Signature plates (cream): a tasting-menu presentation, photographs cropped round */}
-      {signature.length > 0 && (
-        <section aria-labelledby="signature" className="rs-light bg-cream py-24 sm:py-32">
-          <Container>
-            <Reveal className="text-center">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">From the menu</p>
-              <h2 id="signature" className="mt-4 font-display text-[clamp(2.6rem,1.8rem+3vw,4.6rem)] font-medium leading-none text-chocolate">
-                Signature <em className="font-normal italic text-burgundy">plates</em>
-              </h2>
-            </Reveal>
-            <ol className="mx-auto mt-20 max-w-5xl space-y-24 sm:space-y-28">
-              {signature.map((dish, i) => {
-                const flip = i % 2 === 1;
-                const href = restaurantHref(menu.restaurant_id, `/dish/${encodeURIComponent(dish.dish_id)}`);
-                const note = photoNote(dish);
-                return (
-                  <li key={dish.dish_id} className="grid items-center gap-10 md:grid-cols-12 md:gap-12">
-                    <Reveal className={flip ? "md:order-2 md:col-span-5 md:col-start-8" : "md:col-span-5"}>
-                      <Link href={href} prefetch className="group mx-auto block w-full max-w-[22rem]">
-                        <DishVisual
-                          dish={dish}
-                          caption={false}
-                          className={i === 1 ? "aspect-[4/5] rounded-t-full" : "aspect-square rounded-full"}
-                          transitionName={dishTransitionName(dish.restaurant_id, dish.dish_id)}
-                          imageClassName="transition-transform duration-[1.4s] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]"
-                          sizes={DISH_PHOTO_SIZES}
-                        />
-                      </Link>
-                      {note && <p className="mt-3 text-center text-[10px] uppercase tracking-[0.18em] text-ink-faint">{note}</p>}
-                    </Reveal>
-                    <Reveal delay={0.1} className={flip ? "md:order-1 md:col-span-6 md:col-start-1 md:text-right" : "md:col-span-6 md:col-start-7"}>
-                      <p className="font-display text-2xl italic text-caramel-ink">{ROMAN[i]}.</p>
-                      <h3 className="mt-2 font-display text-[clamp(2.2rem,1.6rem+2vw,3.4rem)] font-medium leading-[0.95] text-chocolate">
-                        <Link href={href} className="transition-colors hover:text-burgundy">
-                          {dish.name}
-                        </Link>
-                      </h3>
-                      {dish.description && (
-                        <p className={`mt-4 max-w-md font-display text-xl italic leading-snug text-ink-muted ${flip ? "md:ml-auto" : ""}`}>{dish.description}</p>
-                      )}
-                      {dish.ingredients.length > 0 && (
-                        <p className="mt-5 text-[11px] uppercase leading-relaxed tracking-[0.2em] text-ink-faint">{dish.ingredients.join(" · ")}</p>
-                      )}
-                      <p className="mt-5 font-display text-3xl text-chocolate">{formatPrice(dish.price)}</p>
-                    </Reveal>
-                  </li>
-                );
-              })}
-            </ol>
-          </Container>
-        </section>
-      )}
-
-      {/* 4 · The menu (cream, quieter): categories, each dish opening in place */}
-      <section id="menu" aria-labelledby="menu-title" className="rs-light rs-quiet border-t border-chocolate/10 bg-[#efe7da] py-24 sm:py-32">
-        <Container>
-          <Reveal className="text-center">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-caramel-ink">The menu</p>
-            <h2 id="menu-title" className="mt-4 font-display text-[clamp(2.6rem,1.8rem+3vw,4.6rem)] font-medium leading-none text-chocolate">
-              Everything <em className="font-normal italic text-burgundy">on the table</em>
-            </h2>
-            <p className="mx-auto mt-5 max-w-md font-display text-lg italic text-ink-muted">Open a dish for its ingredients, spice, allergens and nutrition.</p>
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
-              <PreferencesButton />
-              <Link href={restaurantHref(menu.restaurant_id, "/compare")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-chocolate hover:text-burgundy">
-                <Columns2 className="size-4" aria-hidden />
-                Compare dishes
-              </Link>
-              <Link href={restaurantHref(menu.restaurant_id, "/menu")} className="group inline-flex items-center gap-1.5 text-sm font-semibold text-chocolate hover:text-burgundy">
-                Full menu with filters
-                <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
-              </Link>
-            </div>
-          </Reveal>
-          <div className="mt-14">
-            {hasDishes ? <TastingMenu dishes={menu.items} /> : <p className="text-center text-ink-muted">This restaurant hasn&apos;t added any dishes yet.</p>}
-          </div>
-          <div className="mx-auto max-w-5xl [&:not(:empty)]:mt-20">
-            <RecentlyViewed restaurantId={menu.restaurant_id} dishes={assistant[0].dishes} />
-          </div>
+      {/* 3 · The menu book: the whole menu, one dish to a spread, and the place to order from (cream by
+          day, dark in the evening; the pages stay paper). Each dish page has "Add to order"; the last page
+          is the order itself, ready to review and place. */}
+      <section id="menu-book" aria-label="The menu book" className="rs-book bg-cream">
+        {hasDishes ? (
+          <MenuBook dishes={menu.items} restaurantId={menu.restaurant_id} restaurantName={menu.restaurant_name} />
+        ) : (
+          <p className="py-24 text-center text-ink-muted">This restaurant hasn&apos;t added any dishes yet.</p>
+        )}
+        <Container className="flex flex-wrap items-center justify-center gap-x-7 gap-y-3 pb-16">
+          <PreferencesButton />
+          <Link href={restaurantHref(menu.restaurant_id, "/compare")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-gold">
+            <Columns2 className="size-4" aria-hidden />
+            Compare dishes
+          </Link>
+          <Link href={restaurantHref(menu.restaurant_id, "/menu")} className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:text-gold">
+            Search &amp; filter the menu
+            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
+          </Link>
         </Container>
       </section>
 
-      {/* 5 · Ask MenuMind (chocolate): the assistant for this menu only, by text or voice */}
+      {/* 4 · Ask MenuMind (chocolate): the assistant for this menu only, by text or voice */}
       <section id="ask" aria-labelledby="ask-title" className="relative bg-chocolate py-24 text-cream sm:py-32">
         <Container className="grid items-center gap-14 lg:grid-cols-12 lg:gap-12">
           <Reveal className="lg:col-span-5">

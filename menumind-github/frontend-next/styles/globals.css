@@ -348,19 +348,6 @@ html.lenis body {
   }
 }
 
-/* ---------- Hero polish ---------- */
-
-/* Scroll cue: a gold bead travelling down a hairline. */
-@keyframes scroll-cue {
-  0% { transform: translateY(-100%); opacity: 0; }
-  25% { opacity: 1; }
-  80% { opacity: 1; }
-  100% { transform: translateY(260%); opacity: 0; }
-}
-.scroll-cue-bead {
-  animation: scroll-cue 2.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-
 /* QR buttons: a scan line sweeps the icon on hover / focus. */
 @keyframes qr-scan {
   0% { transform: translateY(-2px); opacity: 0; }
@@ -374,7 +361,6 @@ html.lenis body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-cue-bead,
   .group:hover .qr-scan-line,
   .group:focus-visible .qr-scan-line {
     animation: none;
@@ -531,12 +517,6 @@ body::after {
   --logo-dot: #e2c195;
   --logo-word: #2e1c16;
   --logo-ai: #87593b;
-
-  --hero-bg: #eae0d2;
-  --hero-glow: #f2ebdd;
-  --hero-halo: rgba(217, 191, 165, 0.75);
-  --hero-halo-soft: rgba(217, 191, 165, 0.25);
-  --hero-accent: #8a4e33;
 }
 
 html[data-theme="evening"] {
@@ -565,12 +545,6 @@ html[data-theme="evening"] {
   --color-veg: #6cc08a;
   --color-nonveg: #e8735f;
   --color-danger: #ec7a64;
-
-  --hero-bg: #1c1612;
-  --hero-glow: #2a2019;
-  --hero-halo: rgba(150, 95, 60, 0.34);
-  --hero-halo-soft: rgba(150, 95, 60, 0.1);
-  --hero-accent: #dba07c;
 }
 html[data-theme="evening"] ::selection {
   background: rgb(217 135 107 / 0.4);
@@ -634,6 +608,8 @@ html[data-theme="evening"] .hdr-cta:hover { background-color: #ecd2aa; color: #2
    Its cream sections turn deep chocolate (the intro is a candlelit room in both themes). */
 html[data-theme="evening"] .rs-light { background-color: #1d120e; }
 html[data-theme="evening"] .rs-quiet { background-color: #23160f; }
+/* Menu book section: a dark table in the evening; the book itself keeps its paper colours. */
+html[data-theme="evening"] .rs-book { background-color: #1d120e; }
 /* Restaurant intro (both themes): the candle glow over the room breathes slowly. */
 .candle-glow { animation: candle-breathe 3.4s ease-in-out infinite alternate; }
 @keyframes candle-breathe {

@@ -15,9 +15,9 @@ import { cn } from "@/lib/utils";
 
 // Same order as the page.
 const LINKS = [
+  { href: "/#assistant", label: "Assistant" },
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#restaurants", label: "Restaurants" },
-  { href: "/#assistant", label: "Assistant" },
   { href: "/about", label: "About" },
 ];
 
@@ -42,10 +42,12 @@ function useActiveSection(enabled: boolean) {
   return active;
 }
 
-export function SiteHeader() {
+/** `solid`: show the cream capsule even at the top (for pages that open on a coloured section). */
+export function SiteHeader({ solid = false }: { solid?: boolean } = {}) {
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [open, setOpen] = useState(false);
+  const capsule = solid || scrolled || open;
   const headerRef = useRef<HTMLElement>(null);
   const pathname = usePathname();
   const active = useActiveSection(pathname === "/");
@@ -85,14 +87,14 @@ export function SiteHeader() {
     >
       {/* At the top of the page the bar is transparent; once scrolled (or with the menu open) it
           floats as a solid cream capsule just below the top edge (.hdr-capsule in globals.css). */}
-      <div className={cn("transition-[padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", (scrolled || open) && "px-3 pt-3 sm:px-6")}>
+      <div className={cn("transition-[padding] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]", capsule && "px-3 pt-3 sm:px-6")}>
       <div
         className={cn(
           "mx-auto max-w-6xl rounded-[2rem] transition-[background-color,box-shadow] duration-500",
-          scrolled || open ? "hdr-capsule" : "bg-transparent",
+          capsule ? "hdr-capsule" : "bg-transparent",
         )}
       >
-        <Container className={cn("flex items-center justify-between gap-6 transition-[height,padding] duration-500", scrolled || open ? "h-15 px-3 sm:px-3" : "h-18")}>
+        <Container className={cn("flex items-center justify-between gap-6 transition-[height,padding] duration-500", capsule ? "h-15 px-3 sm:px-3" : "h-18")}>
           <Link href="/" aria-label="MenuMind AI home" onClick={() => setOpen(false)}>
             <Logo />
           </Link>
