@@ -11,3 +11,6 @@ pydantic-settings>=2.4
 google-genai>=2.18
 requests>=2.32
 chromadb>=1.5
+# tokenizers 1.0 removed Tokenizer.enable_truncation, which chromadb's ONNX MiniLM
+# embedding function still calls; keep 0.x until chromadb supports 1.0.
+tokenizers>=0.20,<1
