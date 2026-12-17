@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import threading
 import time
@@ -18,6 +19,8 @@ from google.genai import types as genai_types
 
 from config import get_settings
 from tools import filter_menu, get_dish_details, load_menu_items, menu_item_to_text, recommend_dishes
+
+logger = logging.getLogger("uvicorn.error")
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -742,6 +745,13 @@ def _create_client() -> genai.Client:
 def _gemini_failure(exc: Exception, fallback: str) -> RuntimeError:
     """Turns a Gemini SDK error into a customer-safe message for the /chat 502 response."""
 
+    # Keep the real cause in the server logs; customers only see the safe message.
+    logger.warning(
+        "Gemini call failed: %s (status=%s): %s",
+        type(exc).__name__,
+        getattr(exc, "status_code", None) or getattr(exc, "code", None),
+        str(exc)[:500],
+    )
     if getattr(exc, "status_code", None) == 429:
         return RuntimeError(
             "MenuMind's AI has reached its usage limit for now. Please try again in a few minutes."
