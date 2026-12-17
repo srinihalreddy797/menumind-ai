@@ -4,6 +4,13 @@ An AI dining companion for restaurants. Guests scan the QR code on their table, 
 
 Built with **Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Framer Motion** on the front end and **FastAPI · Gemini · ChromaDB · MiniLM embeddings on ONNX Runtime (RAG)** on the back end. Runs entirely on free tiers (Render + Vercel).
 
+### Live demo
+
+**▶ [menumind-srinihal.vercel.app](https://menumind-srinihal.vercel.app)**: try *Explore restaurants*, open a menu, or ask "Which dishes are vegetarian under ₹300?"
+
+- API: [menumind-api-m33s.onrender.com/health](https://menumind-api-m33s.onrender.com/health) ([interactive docs](https://menumind-api-m33s.onrender.com/docs))
+- Hosted on free plans: the backend sleeps after 15 idle minutes, so the **first request can take up to a minute** while it wakes. AI answers use Gemini's free tier, which allows a limited number of requests per day.
+
 ---
 
 ## What it does

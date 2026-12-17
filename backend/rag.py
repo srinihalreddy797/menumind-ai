@@ -517,6 +517,14 @@ def _menu_terms(restaurant_id: str | None = None) -> dict[str, set[str]]:
     }
 
 
+_NEGATED_SPICE_PATTERN = (
+    r"\b(?:not|no|non|less|without|avoid|avoiding|hate|hates|dislike|dislikes|"
+    r"(?:do not|don't|dont|cannot|can't|cant)\s+(?:like|want|handle|take|eat|have))"
+    r"[\s-]+(?:(?:too|very|that|so|much|overly|really|anything|any|food|that's)\s+)*"
+    r"(?:spicy|hot|heat)\b"
+)
+
+
 def _has_negated_term(text: str, term: str) -> bool:
     """Detects simple user phrases that exclude an ingredient or allergen."""
 
@@ -555,8 +563,10 @@ def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms
     normalized = _normalize_text(text)
 
     asks_for_non_veg = re.search(r"\b(non vegetarian|non-vegetarian|non veg|non-veg)\b", normalized)
-    asks_for_meat = re.search(r"\b(chicken|fish)\b", normalized) and not (
-        _has_negated_term(normalized, "chicken") or _has_negated_term(normalized, "fish")
+    asks_for_meat = re.search(r"\b(chicken|fish|seafood|sea food)\b", normalized) and not (
+        _has_negated_term(normalized, "chicken")
+        or _has_negated_term(normalized, "fish")
+        or _has_negated_term(normalized, "seafood")
     )
 
     if asks_for_non_veg or asks_for_meat:
@@ -573,9 +583,17 @@ def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms
         constraints["diet_type"] = "vegetarian"
         constraints["vegan"] = True
 
+    # "not too spicy", "I hate spicy food", "less spicy" ask for mild food, not spicy food.
+    avoids_heat = re.search(_NEGATED_SPICE_PATTERN, normalized)
+
     for spice_level in ("spicy", "medium", "mild"):
+        if spice_level == "spicy" and avoids_heat:
+            continue
         if re.search(rf"\b{spice_level}\b", normalized):
             constraints["spice_level"] = spice_level
+
+    if avoids_heat and constraints["spice_level"] in (None, "spicy"):
+        constraints["spice_level"] = "mild"
 
     _extract_price_constraints(normalized, constraints)
 

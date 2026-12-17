@@ -9,6 +9,31 @@ def test_spicy_question_is_answered_from_menu_without_gemini(no_gemini):
     assert "Masala Dosa" not in reply
 
 
+def test_negated_spice_asks_for_mild_food(no_gemini):
+    for question in (
+        "not too spicy please",
+        "I hate very spicy food",
+        "I don't like spicy food",
+        "something less spicy",
+        "non-spicy dishes",
+    ):
+        constraints = rag.extract_preference_constraints(None, question, "restaurant_101")
+        assert constraints["spice_level"] == "mild", question
+
+    assert rag.extract_preference_constraints(None, "show me spicy dishes", "restaurant_101")[
+        "spice_level"
+    ] == "spicy"
+
+
+def test_seafood_lover_who_avoids_heat_gets_mild_fish(no_gemini):
+    reply = rag.generate_answer(
+        "I love seafood but hate very spicy food. What should I order?",
+        restaurant_id="restaurant_202",
+    )
+    assert "Grilled Fish Lemon Herb" in reply
+    assert "Chicken Biryani" not in reply
+
+
 def test_follow_up_uses_conversation_history(no_gemini):
     history = [
         {"role": "user", "content": "Which dishes are vegetarian?"},
