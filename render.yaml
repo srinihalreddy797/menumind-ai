@@ -17,9 +17,11 @@ services:
       - key: EMBEDDING_CACHE_DIR
         value: .models
       - key: GEMINI_MODEL
-        value: gemini-3.5-flash
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "30"
       - key: CORS_ORIGINS
-        value: https://menumind-ai.vercel.app,http://localhost:3000
+        value: https://menumind-srinihal.vercel.app,http://localhost:3000
       # Secret: Render asks for the value when you create the Blueprint. Never commit it.
       - key: GEMINI_API_KEY
         sync: false

@@ -17,7 +17,7 @@ Deploying puts the app on public HTTPS addresses, which phones need for the **ca
 4. **Apply / Deploy.** The first build installs dependencies and downloads the embedding model (a few minutes).
 5. Open `https://<service>.onrender.com/health`. You should see `{"status":"ok",...}`.
 
-`render.yaml` sets `CORS_ORIGINS` to `https://menumind-ai.vercel.app`. If Vercel gives your site a different address, update that variable in Render (**Environment** tab) to match exactly (scheme + host, no trailing slash).
+`render.yaml` sets `CORS_ORIGINS` to `https://menumind-srinihal.vercel.app`. If Vercel gives your site a different address, update that variable in Render (**Environment** tab) to match exactly (scheme + host, no trailing slash).
 
 **Free-plan behaviour**
 - **Cold starts:** after 15 idle minutes, the first request takes about a minute while the service wakes.
@@ -31,7 +31,7 @@ Deploying puts the app on public HTTPS addresses, which phones need for the **ca
 3. **Root Directory:** `menumind-github/frontend-next`. Framework preset: Next.js (auto-detected).
 4. **Environment variables:**
    - `NEXT_PUBLIC_MENUMIND_API_URL` = `https://<service>.onrender.com` (from step 1.5, no trailing slash)
-   - `NEXT_PUBLIC_SITE_URL` = your Vercel address, e.g. `https://menumind-ai.vercel.app` (used inside printed QR codes)
+   - `NEXT_PUBLIC_SITE_URL` = your Vercel address, e.g. `https://menumind-srinihal.vercel.app` (used inside printed QR codes)
 5. **Deploy.** If the final address differs from what you entered, update `NEXT_PUBLIC_SITE_URL` (and Render's `CORS_ORIGINS`) and redeploy.
 
 ## 3. Check it on a phone

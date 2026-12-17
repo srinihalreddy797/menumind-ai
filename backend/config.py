@@ -15,7 +15,7 @@ class Settings(BaseSettings):
         "http://localhost:5173,http://127.0.0.1:5173,"
         "http://localhost:3000,http://127.0.0.1:3000"
     )
-    gemini_model: str = "gemini-3.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     # Per-attempt limit for each Gemini call (a chat turn makes up to two calls).
     gemini_timeout_seconds: int = 20
     # Extra attempts per call after a failure, with a short 1-2s pause.

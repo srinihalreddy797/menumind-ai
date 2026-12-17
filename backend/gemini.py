@@ -11,7 +11,7 @@ from config import get_settings
 from tools import AVAILABLE_TOOLS
 
 
-MODEL_NAME = "gemini-3.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 
 
 SYSTEM_INSTRUCTIONS = (

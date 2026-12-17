@@ -105,7 +105,7 @@ Voice needs Chrome, Edge or Safari. Camera and microphone need `localhost` or HT
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | none | Required for open-ended chat and photo identification |
-| `GEMINI_MODEL` | `gemini-3.5-flash` | Model for chat and vision |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model for chat and vision |
 | `GEMINI_THINKING_LEVEL` | `minimal` | `minimal` \| `low` \| `medium` \| `high`; higher is slower |
 | `GEMINI_TIMEOUT_SECONDS` | `20` | Per-attempt timeout for each Gemini call |
 | `GEMINI_MAX_RETRIES` | `1` | Extra attempts for transient 5xx errors (never for 429) |
