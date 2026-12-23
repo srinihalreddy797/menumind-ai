@@ -143,6 +143,14 @@ def chat(request: ChatRequest) -> ChatResponse:
             restaurant_id=request.restaurant_id,
         )
         return ChatResponse(reply=reply)
+    except LookupError as exc:
+        # KeyError/IndexError are LookupErrors too, but those are bugs, not a missing restaurant.
+        if type(exc) is not LookupError:
+            raise HTTPException(
+                status_code=500,
+                detail="MenuMind AI could not generate a response right now.",
+            ) from exc
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
