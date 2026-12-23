@@ -238,3 +238,31 @@ def test_default_restaurant_info_names_no_dishes():
     from config import Settings
 
     assert "tomato soup" not in Settings.model_fields["restaurant_faqs"].default.lower()
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["What goes well with the Chicken Biryani?", "Is there anything milder than the Veg Hakka Noodles?"],
+)
+def test_words_inside_a_dish_name_are_not_filters(question):
+    constraints = rag.extract_preference_constraints(None, question, R202)
+    assert not rag._has_filter_constraints(constraints)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Tell me more about the Paneer Tikka.",
+        "How spicy is the Paneer Tikka?",
+        "Which allergens are in the Paneer Tikka?",
+        "How much does the Paneer Tikka cost?",
+    ],
+)
+def test_dish_fact_buttons_need_no_gemini(no_gemini, question):
+    assert dishes(question, R101) == {"Paneer Tikka"}
+
+
+def test_dish_name_does_not_hide_other_filters():
+    constraints = rag.extract_preference_constraints(None, "chicken biryani without onion under 400", R101)
+    assert constraints["max_price"] == 400
+    assert "onion" in constraints["ingredients_to_avoid"]

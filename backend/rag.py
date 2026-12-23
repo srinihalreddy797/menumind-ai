@@ -347,6 +347,17 @@ def _is_single_dish_question(normalized_question: str) -> bool:
     )
 
 
+def _asks_for_listed_fact(normalized_question: str) -> bool:
+    """Detects questions that the dish card answers completely."""
+
+    return bool(
+        re.search(
+            r"\b(how much|how spicy|price|cost|ingredients?|allergens?|allergic|vegan|vegetarian|veg)\b",
+            normalized_question,
+        )
+    )
+
+
 def _menu_items_by_name(restaurant_id: str | None = None) -> dict[str, dict[str, Any]]:
     """Returns menu items keyed by normalized dish name."""
 
@@ -489,8 +500,11 @@ def _build_direct_menu_answer(
     # Words such as "spicy" or "dairy" in a question about one named dish are what the
     # guest is asking about, not filters for the rest of the menu.
     if question_item and (
-        re.search(r"\b(what is|tell me about|details?|describe)\b", normalized_question)
-        or ((has_current_constraints or question_allergen) and _is_single_dish_question(normalized_question))
+        re.search(r"\b(what is|tell me about|tell me more about|details?|describe)\b", normalized_question)
+        or (
+            (has_current_constraints or question_allergen or _asks_for_listed_fact(normalized_question))
+            and _is_single_dish_question(normalized_question)
+        )
     ):
         answer = _format_menu_items_response([question_item], "Here are the dish details from the menu:")
         avoided = constraints["allergens_to_avoid"]
@@ -819,9 +833,16 @@ def extract_preference_constraints(
         if message.get("role") == "user"
     ]
 
+    # "Chicken" in "Chicken Biryani" names a dish; it is not a request for chicken.
+    dish_names = sorted((name for name in _menu_items_by_name(restaurant_id) if name), key=len, reverse=True)
+    names_pattern = rf"\b(?:{'|'.join(re.escape(name) for name in dish_names)})\b" if dish_names else None
+
     for content in [*user_messages, question]:
-        if content.strip():
-            _extract_constraints_from_text(content, constraints, terms)
+        text = _normalize_text(content)
+        if names_pattern:
+            text = re.sub(names_pattern, "that dish", text)
+        if text:
+            _extract_constraints_from_text(text, constraints, terms)
 
     return constraints
 
