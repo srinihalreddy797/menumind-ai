@@ -18,7 +18,17 @@ from google import genai
 from google.genai import types as genai_types
 
 from config import get_settings
-from tools import filter_menu, get_dish_details, load_menu_items, menu_item_to_text, recommend_dishes
+from tools import (
+    ALLERGEN_ALIASES,
+    canonical_allergen,
+    filter_menu,
+    get_dish_details,
+    get_restaurant,
+    item_has_allergen,
+    load_menu_items,
+    menu_item_to_text,
+    recommend_dishes,
+)
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -298,10 +308,43 @@ def _format_menu_items_response(items: list[dict[str, Any]], intro: str) -> str:
                 f"- Diet type: {item.get('diet_type')}",
                 f"- Spice level: {item.get('spice_level')}",
                 f"- Main ingredients: {ingredients}",
+                f"- Allergens listed: {', '.join(item.get('allergens', [])) or 'none'}",
             ]
         )
 
     return "\n".join(lines)
+
+
+def _with_allergy_note(answer: str, constraints: dict[str, Any], restaurant_id: str | None) -> str:
+    """Adds the limits of the menu data whenever an answer was filtered for allergens."""
+
+    avoided = constraints.get("allergens_to_avoid") or []
+    if not avoided:
+        return answer
+
+    note = f"\n\nI left out dishes with: {', '.join(avoided)}."
+    tracked = {canonical_allergen(value) for value in _menu_terms(restaurant_id)["allergens"]}
+    untracked = [allergen for allergen in avoided if allergen not in tracked]
+    if untracked:
+        note += f" This menu's allergen lists never mention {', '.join(untracked)}, so I can't confirm it is absent."
+
+    return (
+        f"{answer}{note} Menu data can't rule out cross-contamination, "
+        "so please check with the staff before ordering."
+    )
+
+
+def _is_single_dish_question(normalized_question: str) -> bool:
+    """Detects 'is X spicy?' or 'how much is X?', as opposed to 'something like X'."""
+
+    if re.search(r"\b(like|similar|else|other|instead|besides|than|or)\b", normalized_question):
+        return False
+    return bool(
+        re.search(
+            r"\b(is|are|does|do|has|have|how much|how many|how spicy|price|cost|what's in|ingredients?|allergens?|calories)\b",
+            normalized_question,
+        )
+    )
 
 
 def _menu_items_by_name(restaurant_id: str | None = None) -> dict[str, dict[str, Any]]:
@@ -369,6 +412,8 @@ def _positive_allergen_from_question(question: str) -> str | None:
     if not re.search(r"\b(has|have|contains?|containing|with)\b", normalized):
         return None
 
+    allergens = allergens - _excluded_terms(normalized, allergens)
+
     for allergen in allergens:
         if re.search(rf"\b{re.escape(allergen)}\b", normalized):
             return allergen
@@ -408,6 +453,24 @@ def _filter_items_by_constraints(
     return matches
 
 
+def _carry_over_safety(current: dict[str, Any], preserved: dict[str, Any]) -> dict[str, Any]:
+    """Keeps earlier allergies, exclusions and vegetarian/vegan diets in later answers.
+
+    `preserved` already covers the whole recent conversation. Price, category or spice from
+    older messages are not carried over, so a new question still starts a fresh search.
+    """
+
+    merged = {
+        **current,
+        "ingredients_to_avoid": preserved["ingredients_to_avoid"],
+        "allergens_to_avoid": preserved["allergens_to_avoid"],
+    }
+    if not current["diet_type"] and preserved["diet_type"] == "vegetarian":
+        merged["diet_type"] = "vegetarian"
+        merged["vegan"] = preserved["vegan"]
+    return merged
+
+
 def _build_direct_menu_answer(
     question: str,
     history: list[dict[str, str]] | None,
@@ -421,9 +484,32 @@ def _build_direct_menu_answer(
     mentioned_items = _mentioned_menu_items(history, restaurant_id)
     question_item = _question_mentions_dish(question, restaurant_id)
     normalized_question = _normalize_text(question)
+    has_current_constraints = _has_filter_constraints(current_constraints)
 
-    if question_item and re.search(r"\b(what is|tell me about|details?|describe)\b", normalized_question):
-        return _format_menu_items_response([question_item], "Here are the dish details from the menu:")
+    # Words such as "spicy" or "dairy" in a question about one named dish are what the
+    # guest is asking about, not filters for the rest of the menu.
+    if question_item and (
+        re.search(r"\b(what is|tell me about|details?|describe)\b", normalized_question)
+        or ((has_current_constraints or question_allergen) and _is_single_dish_question(normalized_question))
+    ):
+        answer = _format_menu_items_response([question_item], "Here are the dish details from the menu:")
+        avoided = constraints["allergens_to_avoid"]
+        if not avoided:
+            return answer
+        contained = [allergen for allergen in avoided if item_has_allergen(question_item, allergen)]
+        if contained:
+            answer += f"\n\n**Warning: {question_item.get('name')} contains {', '.join(contained)}.**"
+        return (
+            f"{answer}\n\nMenu data can't rule out cross-contamination, "
+            "so please check with the staff before ordering."
+        )
+
+    # Gemini sees the guest's own words and the cross-contamination rule; an exact filter
+    # would silently ignore an allergy it doesn't recognise.
+    if _has_unrecognised_allergy(history, question):
+        return None
+
+    current_constraints = _carry_over_safety(current_constraints, constraints)
 
     if _is_follow_up_question(question) and mentioned_items:
         if re.search(r"\b(cheapest|lowest price|least expensive)\b", normalized_question):
@@ -436,31 +522,45 @@ def _build_direct_menu_answer(
                 "Among the previously mentioned dishes, the cheapest option is:",
             )
 
-        if _has_filter_constraints(current_constraints) or question_allergen:
+        if has_current_constraints or question_allergen:
             matches = _filter_items_by_constraints(
                 mentioned_items,
                 current_constraints,
                 question_allergen,
                 restaurant_id,
             )
-            return _format_menu_items_response(
-                matches,
-                "Among the previously mentioned dishes, these match:",
+            return _with_allergy_note(
+                _format_menu_items_response(
+                    matches,
+                    "Among the previously mentioned dishes, these match:",
+                ),
+                current_constraints,
+                restaurant_id,
             )
 
-    if _has_filter_constraints(current_constraints):
+    if has_current_constraints:
         matches = filter_menu(
             restaurant_id=restaurant_id,
             **_tool_filter_arguments(current_constraints),
         )["items"]
-        return _format_menu_items_response(matches, "Here are the matching menu items:")
+        if question_allergen:
+            matches = [item for item in matches if item_has_allergen(item, question_allergen)]
+        return _with_allergy_note(
+            _format_menu_items_response(matches, "Here are the matching menu items:"),
+            current_constraints,
+            restaurant_id,
+        )
 
     if _is_follow_up_question(question) and _has_filter_constraints(constraints):
         matches = filter_menu(
             restaurant_id=restaurant_id,
             **_tool_filter_arguments(constraints),
         )["items"]
-        return _format_menu_items_response(matches, "Here are the matching menu items:")
+        return _with_allergy_note(
+            _format_menu_items_response(matches, "Here are the matching menu items:"),
+            constraints,
+            restaurant_id,
+        )
 
     return None
 
@@ -486,7 +586,7 @@ def build_history_text(history: list[dict[str, str]] | None) -> str:
 def _normalize_text(value: str) -> str:
     """Normalizes user text for preference extraction."""
 
-    return re.sub(r"\s+", " ", value.lower().replace("\u20b9", "rs")).strip()
+    return re.sub(r"\s+", " ", value.lower().replace("\u20b9", "rs").replace("\u2019", "'")).strip()
 
 
 def _append_unique(values: list[str], value: str) -> None:
@@ -525,36 +625,109 @@ _NEGATED_SPICE_PATTERN = (
 )
 
 
-def _has_negated_term(text: str, term: str) -> bool:
-    """Detects simple user phrases that exclude an ingredient or allergen."""
+_EXCLUSION_TRIGGER = (
+    r"\b(?:allergic\s+to|allerg(?:y|ies)\s+to|intolerant\s+to|free\s+(?:of|from)|nothing\s+with|no|not|non|without|avoid|avoiding|"
+    r"hate|dislike|exclude|excluding|"
+    r"(?:do not|don't|dont|does not|doesn't|doesnt|cannot|can not|can't|cant)"
+    r"(?:\s+(?:eat|have|want|like|contain|include|take|tolerate))?)"
+    r"[\s:-]+(?:(?:any|the|eat|eating|having|added)\s+)*"
+)
 
-    escaped_term = re.escape(term)
-    patterns = [
-        rf"\b(no|without|avoid|avoiding)\s+{escaped_term}\b",
-        rf"\b(do not|don't|dont|cannot|can't|cant)\s+(eat|have|want)?\s*{escaped_term}\b",
-        rf"\ballergic\s+to\s+{escaped_term}\b",
+
+def _excluded_terms(text: str, terms: set[str]) -> set[str]:
+    """Finds every term the guest excludes, including lists and 'X-free' or 'X allergy'."""
+
+    if not terms:
+        return set()
+
+    names = "|".join(re.escape(term) for term in sorted(terms, key=len, reverse=True))
+    term = rf"\b(?:{names})(?:es|s)?\b"
+    listed = rf"{term}(?:\s*(?:,\s*(?:and|or)\b|,|/|&|\band\b|\bor\b|\bnor\b)\s*(?:(?:any|no|to)\s+)?{term})*"
+
+    # "not allergic to dairy" and "no dairy allergy" exclude nothing.
+    text = re.sub(rf"(?:\bnot|n't)\s+allergic\s+to\s+{listed}", " ", text)
+    text = re.sub(
+        rf"\b(?:no|(?:do not|don't|dont) have(?: an?| any)?)\s+(?:known\s+)?{term}(?:\s+n?or\s+{term})*[\s-]+(?:allerg(?:y|ies)|intolerance)\b",
+        " ",
+        text,
+    )
+
+    segments = [match.group(1) for match in re.finditer(rf"{_EXCLUSION_TRIGGER}({listed})", text)]
+    segments += [
+        match.group(1)
+        for match in re.finditer(rf"({listed})[\s-]+(?:free|allerg(?:y|ies|ic)|intoleran(?:t|ce)|makes? me)\b", text)
     ]
 
-    return any(re.search(pattern, text) for pattern in patterns)
+    # Loose wording ("dairy is a serious allergy for me"): when an allergy is mentioned but
+    # no allergen was tied to it above, treat every allergen in the message as excluded.
+    aliases = {alias for group in ALLERGEN_ALIASES.values() for alias in group}
+    found = {
+        match.group(1)
+        for segment in segments
+        for match in re.finditer(rf"\b({names})(?:es|s)?\b", segment)
+    }
+    if _mentions_allergy(text) and not found & aliases:
+        found |= {match.group(1) for match in re.finditer(rf"\b({names})(?:es|s)?\b", text)} & aliases
+    return found
+
+
+def _mentions_allergy(text: str) -> bool:
+    """Detects an allergy or intolerance, ignoring 'no allergies' and 'not allergic'."""
+
+    text = re.sub(
+        r"(?:\bno|\bnot|n't|\bwithout|\bhave any)\s+(?:(?:have|an?|any|known|food)\s+)*(?:(?!but\b|and\b)[\w-]+\s+)?(?:allerg\w+|intoleran\w+)",
+        " ",
+        text,
+    )
+    return bool(re.search(r"\b(?:allergic|allergy|allergies|intolerant|intolerance)\b", text))
+
+
+def _has_unrecognised_allergy(history: list[dict[str, str]] | None, question: str) -> bool:
+    """True when a guest mentions an allergy that the exact filters don't understand."""
+
+    messages = [
+        message.get("content", "")
+        for message in (history or [])[-MAX_HISTORY_MESSAGES:]
+        if message.get("role") == "user"
+    ]
+    for content in [*messages, question]:
+        if not _mentions_allergy(_normalize_text(content)):
+            continue
+        found = extract_preference_constraints(None, content)
+        if not found["allergens_to_avoid"] and not found["ingredients_to_avoid"]:
+            return True
+    return False
+
+
+_AMOUNT = (
+    r"(?:rs\.?|inr|[^\d\s]{1,8})?\s*(\d+(?:,\d+)*)(?![\d,]*\d)"
+    # Distances, times, party sizes and calories are not prices.
+    r"(?!\s*(?:kms?|kilomet\w*|miles?|min|mins|minutes?|hours?|hrs?|people|persons?|guests?|k?cals?|calories)\b)"
+)
 
 
 def _extract_price_constraints(text: str, constraints: dict[str, Any]) -> None:
-    """Extracts price limits such as under 300 or above 200."""
+    """Extracts price limits such as under 300, above 200, or between 200 and 300."""
+
+    def amount(value: str) -> float:
+        return float(value.replace(",", ""))
+
+    between = re.search(rf"\bbetween\s*{_AMOUNT}\s*(?:and|to|-)\s*{_AMOUNT}", text)
+    if between:
+        low, high = sorted((amount(between.group(1)), amount(between.group(2))))
+        constraints["min_price"], constraints["max_price"] = low, high
+        return
 
     max_match = re.search(
-        r"\b(under|below|less than|within|max|maximum|up to)\s*(?:rs\.?|inr|[^\d\s]{1,8})?\s*(\d+)",
-        text,
+        rf"\b(?:under|below|less than|cheaper than|within|max|maximum|up to)\s*{_AMOUNT}", text
     )
-    min_match = re.search(
-        r"\b(over|above|more than|at least|min|minimum)\s*(?:rs\.?|inr|[^\d\s]{1,8})?\s*(\d+)",
-        text,
-    )
+    min_match = re.search(rf"\b(?:over|above|more than|at least|min|minimum)\s*{_AMOUNT}", text)
 
     if max_match:
-        constraints["max_price"] = float(max_match.group(2))
+        constraints["max_price"] = amount(max_match.group(1))
 
     if min_match:
-        constraints["min_price"] = float(min_match.group(2))
+        constraints["min_price"] = amount(min_match.group(1))
 
 
 def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms: dict[str, set[str]]) -> None:
@@ -563,15 +736,22 @@ def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms
     normalized = _normalize_text(text)
 
     asks_for_non_veg = re.search(r"\b(non vegetarian|non-vegetarian|non veg|non-veg)\b", normalized)
-    asks_for_meat = re.search(r"\b(chicken|fish|seafood|sea food)\b", normalized) and not (
-        _has_negated_term(normalized, "chicken")
-        or _has_negated_term(normalized, "fish")
-        or _has_negated_term(normalized, "seafood")
-    )
+    aliases = {alias for names in ALLERGEN_ALIASES.values() for alias in names}
+    meats = {"chicken", "fish", "seafood", "sea food", "meat"}
+    excluded = _excluded_terms(normalized, terms["ingredients"] | terms["allergens"] | aliases | meats)
+    wanted_meats = {
+        meat for meat in meats if re.search(rf"\b{meat}\b", normalized) and meat not in excluded
+    }
 
-    if asks_for_non_veg or asks_for_meat:
+    if asks_for_non_veg or wanted_meats:
         constraints["diet_type"] = "non-vegetarian"
         constraints["vegan"] = None
+        # Asking for fish must not return chicken; asking for both keeps every meat dish.
+        kinds = {"fish" if meat in {"seafood", "sea food"} else meat for meat in wanted_meats} - {"meat"}
+        constraints["ingredient"] = kinds.pop() if len(kinds) == 1 else None
+
+    if "meat" in excluded:
+        constraints["diet_type"] = "vegetarian"
 
     if re.search(r"\b(vegetarian|veg)\b", normalized) and not re.search(
         r"\b(non vegetarian|non-vegetarian|non veg|non-veg)\b",
@@ -582,6 +762,9 @@ def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms
     if re.search(r"\bvegan\b", normalized):
         constraints["diet_type"] = "vegetarian"
         constraints["vegan"] = True
+
+    if constraints["diet_type"] == "vegetarian" and constraints["ingredient"] in {"chicken", "fish"}:
+        constraints["ingredient"] = None
 
     # "not too spicy", "I hate spicy food", "less spicy" ask for mild food, not spicy food.
     avoids_heat = re.search(_NEGATED_SPICE_PATTERN, normalized)
@@ -601,15 +784,14 @@ def _extract_constraints_from_text(text: str, constraints: dict[str, Any], terms
         if category and category in normalized:
             constraints["category"] = category
 
-    for ingredient in terms["ingredients"]:
-        if _has_negated_term(normalized, ingredient):
+    for ingredient in sorted(terms["ingredients"]):
+        if ingredient in excluded:
             _append_unique(constraints["ingredients_to_avoid"], ingredient)
         elif re.search(rf"\b(want|like|with|contains?|containing)\s+{re.escape(ingredient)}\b", normalized):
             constraints["ingredient"] = ingredient
 
-    for allergen in terms["allergens"]:
-        if _has_negated_term(normalized, allergen):
-            _append_unique(constraints["allergens_to_avoid"], allergen)
+    for term in sorted(excluded & (terms["allergens"] | aliases)):
+        _append_unique(constraints["allergens_to_avoid"], canonical_allergen(term))
 
 
 def extract_preference_constraints(
@@ -792,17 +974,21 @@ def _merge_tool_arguments(
     """Applies preserved constraints to Gemini tool calls unless already provided."""
 
     merged = dict(arguments)
-    filter_arguments = _tool_filter_arguments(constraints)
+    # The active restaurant is binding: the model may not look at another one's menu.
+    if restaurant_id:
+        merged["restaurant_id"] = restaurant_id
 
     if tool_name == "search_menu":
         merged["query"] = build_retrieval_query(merged.get("query", ""), constraints)
-        merged.setdefault("restaurant_id", restaurant_id)
-        return merged
 
-    if tool_name in {"filter_menu", "get_dish_details", "recommend_dishes"}:
-        merged.setdefault("restaurant_id", restaurant_id)
-        for key, value in filter_arguments.items():
-            merged.setdefault(key, value)
+    # get_dish_details looks up one dish and accepts no filters.
+    if tool_name in {"filter_menu", "recommend_dishes"}:
+        for key, value in _tool_filter_arguments(constraints).items():
+            if key in {"ingredients_to_avoid", "allergens_to_avoid"}:
+                # The model may add exclusions but never drop the guest's own.
+                merged[key] = list(dict.fromkeys([*value, *(merged.get(key) or [])]))
+            else:
+                merged.setdefault(key, value)
 
     return merged
 
@@ -949,6 +1135,12 @@ def generate_answer(
 
     if not question.strip():
         raise ValueError("Question cannot be empty.")
+
+    if restaurant_id:
+        restaurant = get_restaurant(restaurant_id)
+        if restaurant is None:
+            raise LookupError("Restaurant was not found.")
+        restaurant_id = restaurant["restaurant_id"]
 
     constraints = extract_preference_constraints(history, question, restaurant_id)
     direct_answer = _build_direct_menu_answer(question, history, constraints, restaurant_id)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -188,6 +189,50 @@ def _item_contains_ingredient(item: dict[str, Any], ingredient: str) -> bool:
     return any(ingredient_name in _normalize(value) for value in item.get("ingredients", []))
 
 
+# Words guests use for an allergen, and ingredient words that reveal it even when the
+# menu's allergen list is incomplete. Erring towards excluding a dish is intentional.
+ALLERGEN_ALIASES = {
+    "dairy": ("dairy", "milk", "lactose", "cheese"),
+    "gluten": ("gluten", "wheat"),
+    "soy": ("soy", "soya"),
+    "egg": ("egg",),
+    "fish": ("fish",),
+    "shellfish": ("shellfish", "prawn", "shrimp", "crab"),
+    "peanut": ("peanut", "groundnut"),
+    "nut": ("nut", "tree nut", "cashew", "almond", "walnut", "pistachio"),
+    "sesame": ("sesame",),
+    "mustard": ("mustard",),
+}
+_ALLERGEN_INGREDIENTS = {
+    "dairy": ("milk", "cheese", "paneer", "yogurt", "curd", "butter", "cream", "ghee"),
+    "gluten": ("wheat", "maida", "noodles"),
+    "soy": ("soy", "soya", "tofu"),
+    "nut": ("nut", "nuts", "cashew", "almond", "walnut", "pistachio", "peanut", "groundnut"),
+}
+
+
+def canonical_allergen(value: Any) -> str:
+    """Maps words such as 'milk' or 'peanuts' to one allergen name."""
+
+    normalized = _normalize(value)
+    for allergen, aliases in ALLERGEN_ALIASES.items():
+        if any(normalized in (alias, f"{alias}s") for alias in aliases):
+            return allergen
+    return normalized
+
+
+def item_has_allergen(item: dict[str, Any], allergen: str) -> bool:
+    """Checks the listed allergens first, then ingredient names that imply the allergen."""
+
+    target = canonical_allergen(allergen)
+    if target in {canonical_allergen(value) for value in item.get("allergens", [])}:
+        return True
+
+    words = _ALLERGEN_INGREDIENTS.get(target) or ALLERGEN_ALIASES.get(target) or (target,)
+    pattern = rf"\b(?:{'|'.join(re.escape(word) for word in words)})s?\b"
+    return any(re.search(pattern, _normalize(value)) for value in item.get("ingredients", []))
+
+
 def _is_vegan_candidate(item: dict[str, Any]) -> bool:
     """Infers a vegan candidate only from explicit menu fields."""
 
@@ -245,12 +290,7 @@ def filter_menu(
         matches = [item for item in matches if _item_contains_ingredient(item, ingredient)]
 
     if allergen_to_avoid:
-        matches = [
-            item
-            for item in matches
-            if _normalize(allergen_to_avoid)
-            not in {_normalize(allergen) for allergen in item.get("allergens", [])}
-        ]
+        matches = [item for item in matches if not item_has_allergen(item, allergen_to_avoid)]
 
     for avoided_ingredient in ingredients_to_avoid or []:
         matches = [
@@ -260,12 +300,7 @@ def filter_menu(
         ]
 
     for avoided_allergen in allergens_to_avoid or []:
-        matches = [
-            item
-            for item in matches
-            if _normalize(avoided_allergen)
-            not in {_normalize(allergen) for allergen in item.get("allergens", [])}
-        ]
+        matches = [item for item in matches if not item_has_allergen(item, avoided_allergen)]
 
     return {
         "count": len(matches),
