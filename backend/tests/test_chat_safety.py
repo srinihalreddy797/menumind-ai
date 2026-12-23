@@ -212,3 +212,29 @@ def test_dish_card_warns_when_it_contains_the_guests_allergen(no_gemini):
         assert "Warning: Paneer Tikka contains dairy" in reply
     assert "Warning" not in rag.generate_answer("tell me about masala dosa", history, R101)
     assert "cross-contamination" in rag.generate_answer("tell me about masala dosa", history, R101)
+
+
+def test_opening_hours_and_delivery_reach_gemini(monkeypatch):
+    prompts = []
+
+    class Interactions:
+        def create(self, **kwargs):
+            prompts.append(kwargs["input"][0]["content"][0]["text"])
+            return SimpleNamespace(steps=[], output_text="ok")
+
+    monkeypatch.setattr(rag, "_create_client", lambda: SimpleNamespace(interactions=Interactions()))
+    monkeypatch.setattr(rag, "search_menu", lambda *args, **kwargs: [])
+    rag._answer_cache.clear()
+    for question in ("What are your opening hours?", "Do you deliver within 5 km?"):
+        assert rag.generate_answer(question, restaurant_id=R101) == "ok"
+    rag._answer_cache.clear()
+
+    assert len(prompts) == 2
+    for prompt in prompts:
+        assert "10 AM to 10 PM" in prompt and "Available within 5 km" in prompt
+
+
+def test_default_restaurant_info_names_no_dishes():
+    from config import Settings
+
+    assert "tomato soup" not in Settings.model_fields["restaurant_faqs"].default.lower()

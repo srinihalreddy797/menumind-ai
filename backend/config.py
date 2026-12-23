@@ -33,9 +33,8 @@ class Settings(BaseSettings):
     embedding_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
     restaurant_faqs: str = (
         "Hours: 10 AM to 10 PM daily. "
-        "Reservations: Call the restaurant or ask the assistant. "
+        "Reservations: Call the restaurant. "
         "Delivery: Available within 5 km. "
-        "Popular items: biryani, paneer tikka, tomato soup, fresh lime juice. "
         "Payment: Cash, card, and UPI accepted."
     )
 
